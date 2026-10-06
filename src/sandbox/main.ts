@@ -2,6 +2,7 @@ import { auditNode, cancelAudit, runAudit } from './audit/engine';
 import { emit, handle, listen } from './bridge';
 import { getEnv } from './env';
 import { applyFixes } from './fix/apply';
+import { replaceWithLogo } from './fix/brand';
 import { cancelRequest, replaceWithInstance, requestInstance } from './fix/detached';
 import { resetOverrides } from './fix/reset';
 import { RULE_IDS } from '../shared/rules';
@@ -57,6 +58,7 @@ handle('override/reset', async ({ nodeId, groups }) => {
   await resetOverrides(nodeId, groups);
   return { findings: await auditNode(nodeId, [...RULE_IDS], await getActiveInventory(), getReferenceModes()) };
 });
+handle('brand/replace', ({ nodeId, componentKey }) => replaceWithLogo(nodeId, componentKey));
 handle('ignore/set', ({ items, ignored }) => setIgnored(items, ignored));
 
 const emitSelection = () =>

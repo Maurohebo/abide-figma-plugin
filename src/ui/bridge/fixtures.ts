@@ -112,10 +112,27 @@ export function demoInventory(overrides: Partial<Inventory> = {}): Inventory {
       { key: 'cmp-button', name: 'Button', kind: 'COMPONENT_SET', published: true },
       { key: 'cmp-button-primary', name: 'Type=Primary', kind: 'COMPONENT', published: true, setKey: 'cmp-button', variant: { Type: 'Primary' } },
       { key: 'cmp-button-secondary', name: 'Type=Secondary', kind: 'COMPONENT', published: true, setKey: 'cmp-button', variant: { Type: 'Secondary' } },
+      { key: 'cmp-logo', name: 'Logo Demo', kind: 'COMPONENT_SET', published: true },
+      ...LOGO_VARIANTS.map(([key, style, aspect]) => ({
+        key,
+        name: `Estilo=${style}`,
+        kind: 'COMPONENT' as const,
+        published: true,
+        setKey: 'cmp-logo',
+        variant: { Estilo: style },
+        brand: { aspect, paths: [], images: [] },
+      })),
+      { key: 'cmp-logo-partner', name: 'Logo Aliado', kind: 'COMPONENT', published: true, brand: { aspect: 2, paths: [], images: [] } },
     ],
     ...overrides,
   };
 }
+
+const LOGO_VARIANTS: [string, string, number][] = [
+  ['cmp-logo-h', 'Horizontal', 3.6],
+  ['cmp-logo-v', 'Vertical', 1.2],
+  ['cmp-logo-iso', 'Isotipo', 1],
+];
 
 export function demoScan(): RegistryScanResult {
   const draft = demoInventory({ id: 'demo-scan', name: 'Mock file', revision: 1 });
@@ -125,7 +142,8 @@ export function demoScan(): RegistryScanResult {
       collections: draft.collections.length,
       variables: { total: draft.variables.length, hidden: draft.variables.filter((v) => v.hidden).length },
       styles: { total: draft.styles.length, unpublished: 0, changed: 1 },
-      components: { sets: 1, variants: 2, standalone: 0, unpublished: 0, changed: 0 },
+      components: { sets: 2, variants: 5, standalone: 1, unpublished: 0, changed: 0 },
+      logos: 4,
     },
     warnings: [{ key: 'registry.warn.unpublishedChanges', params: { count: 1 } }],
   };
@@ -203,6 +221,17 @@ const OTHERS: ((i: number) => Finding)[] = [
     node: node(i, 'Banner'), property: { field: 'fills', index: 0 }, current: { kind: 'variable', key: 'local-1', name: 'my-blue' },
     message: { key: 'finding.origin/foreign-variable.local', params: { name: 'my-blue' } },
   }),
+  (i) => {
+    const options = LOGO_VARIANTS.map(([key, style]) => ({ kind: 'component' as const, key, name: `Logo Demo · Estilo=${style}` }));
+    const copy = i % 4 === 1;
+    return {
+      id: `brand/logo|node-${i}|logo:::`, ruleId: 'brand/logo', category: 'brand', severity: copy ? 'error' : 'warning',
+      node: node(i, copy ? 'Group' : 'logo-demo.png', copy ? 'GROUP' : 'RECTANGLE'), property: { field: 'logo' },
+      current: { kind: 'text', value: copy ? 'Group' : 'logo-demo.png' },
+      suggestion: { match: copy ? 'exact' : 'nearest', target: options[0]!, options, value: { kind: 'component', key: options[0]!.key, name: options[0]!.name }, distance: 0, alternatives: 0 },
+      message: copy ? { key: 'finding.brand/logo.copy', params: { name: options[0]!.name } } : { key: 'finding.brand/logo.named' },
+    };
+  },
   (i) => ({
     id: `component/detached|node-${i}|detachedInfo:::`, ruleId: 'component/detached', category: 'components', severity: 'error',
     node: node(i, 'Button copy'), property: { field: 'detachedInfo' }, current: { kind: 'component', key: 'cmp-button', name: 'Button · Type=Secondary' },

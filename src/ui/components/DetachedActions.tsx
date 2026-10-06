@@ -6,8 +6,11 @@ import { Button } from './ui';
 
 const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation();
 
-/** Replace a detached layer by its component, or keep it and request the missing instance (with a note). */
-export function DetachedActions({ finding, busy }: { finding: Finding; busy: boolean }) {
+/**
+ * Replace a detached layer by its component, keep it and request the missing
+ * instance (with a note), or ignore it when the detachment is intended.
+ */
+export function DetachedActions({ finding, busy, onIgnore }: { finding: Finding; busy: boolean; onIgnore?: () => void }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState(finding.request?.note ?? '');
@@ -51,6 +54,11 @@ export function DetachedActions({ finding, busy }: { finding: Finding; busy: boo
         </span>
       )}
       <span className="flex flex-wrap justify-end gap-1">
+        {onIgnore && (
+          <Button size="sm" variant="ghost" disabled={busy} onClick={(e) => (stop(e), onIgnore())}>
+            {t('ignore.action')}
+          </Button>
+        )}
         {finding.request ? (
           <>
             <Button size="sm" variant="ghost" disabled={busy} onClick={(e) => (stop(e), void cancelInstanceRequest(finding))}>

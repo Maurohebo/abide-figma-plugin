@@ -39,7 +39,7 @@ export type ValueRef =
   | { kind: 'text'; value: string };
 
 export interface SuggestionTarget {
-  kind: 'variable' | 'style';
+  kind: 'variable' | 'style' | 'component';
   key: string;
   name: string;
   collectionName?: string;

@@ -8,6 +8,7 @@ import type {
   ResolvedValue,
   RGBA,
 } from '../shared/inventory/schema';
+import { buildBrandIndex, type BrandIndex } from './brand';
 import { rgbaToHex, rgbToOklab, type Oklab } from './color';
 import { hasTokenLayers } from './layers';
 import { scopeAllows, type PropertyKind } from './scopes';
@@ -24,6 +25,7 @@ export interface InventoryIndex {
   /** Variables a consumer file can bind (see isSuggestible). */
   suggestible: InvVariable[];
   hasLayers: boolean;
+  brand: BrandIndex;
 }
 
 /** Inventory mode id a node uses for a collection, or undefined to use the fallback. */
@@ -51,6 +53,7 @@ export function buildInventoryIndex(inventory: Inventory): InventoryIndex {
     aliasedBy,
     suggestible: inventory.variables.filter((v) => isSuggestible(v, inventory)),
     hasLayers: hasTokenLayers(inventory.collections),
+    brand: buildBrandIndex(inventory),
   };
 }
 

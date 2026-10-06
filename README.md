@@ -87,6 +87,7 @@ Si no se puede registrar el archivo del sistema, en **Sistemas** se puede crear 
 | `component/foreign-instance` | Instancias de componentes que no son del sistema | error / aviso | no |
 | `component/detached` | Instancias desvinculadas (`detachedInfo`) | error / aviso | sí |
 | `component/override` | Cambios locales a propiedades visuales de componentes del sistema (radio, relleno, borde, espaciado, tipografía, efectos, opacidad) | aviso | sí |
+| `brand/logo` | Logos que no son instancias del library: copias (identificadas por su dibujo), capas con nombre de logo y componentes de logo ajenos | error / aviso | no |
 | `tokens/primitive-direct` | Primitivos usados donde existe un token semántico (si hay ambas capas) | aviso | no |
 | `tokens/scope-mismatch` | Variables aplicadas a una propiedad que sus scopes no habilitan (las variables sin scopes se omiten: están ocultas de los selectores a propósito) | aviso | sí |
 
@@ -98,7 +99,7 @@ En la lista de hallazgos, **Aplicar** liga la variable (o el estilo de texto) su
 
 ### Ignorar avisos
 
-Los **avisos** (nunca los errores) se pueden ignorar por capa y regla. Se guardan en el archivo auditado (`pluginData` del documento), así el equipo ve las mismas excepciones; no cuentan en el puntaje y se pueden ver y restaurar desde el resumen. Si una regla pasa a dar error en esa capa, el error se muestra igual.
+Los **avisos** se pueden ignorar por capa y regla. Se guardan en el archivo auditado (`pluginData` del documento), así el equipo ve las mismas excepciones; no cuentan en el puntaje y se pueden ver y restaurar desde el resumen. Los errores no se ignoran (si una regla pasa a dar error en esa capa, el error se muestra igual), con una excepción deliberada: las **instancias desvinculadas**, porque a veces desvincular es necesario (`IGNORABLE_ERRORS` en `src/shared/rules.ts`).
 
 ### Componentes modificados: restablecer
 
@@ -106,10 +107,23 @@ Un cambio local sobre un componente del sistema solo se reporta si su valor **re
 
 ### Instancias desvinculadas
 
-Cada hallazgo de instancia desvinculada ofrece dos salidas:
+Cada hallazgo de instancia desvinculada ofrece tres salidas:
 
 - **Reemplazar por instancia**: inserta la variante exacta de la que venía la capa (Figma la guarda en `detachedInfo`) en el mismo lugar y orden, con el mismo tamaño y comportamiento de auto layout; copia los textos de las capas con el mismo nombre, borra la capa desvinculada y selecciona la nueva. Un ⌘Z lo deshace.
 - **Solicitar instancia**: deja la capa desvinculada a propósito mientras el equipo del sistema crea lo que falta. La nota queda como **anotación** en la capa (categoría "Abide", visible en Dev Mode) y en `pluginData`; el hallazgo pasa de error a aviso "a la espera de una instancia del sistema" y se puede editar o quitar. Los plugins no pueden crear comentarios nativos de Figma, por eso se usa una anotación.
+- **Ignorar**: cuando la desvinculación es intencional y no hace falta pedir nada (ver "Ignorar avisos").
+
+### Logos
+
+Los logos deben ser instancias de los componentes de logo del sistema. Al registrar, se consideran logos los componentes cuyo nombre contiene *logo*, *logotipo*, *isotipo*, *imagotipo* o *isologo* (palabra completa: "logout" no cuenta; en variantes cuenta el nombre del set, así una variante `Tipo=Logo` de una alerta no es un logo); en **Registro → Logos de marca** se desmarcan los que no lo son. De cada logo se guarda la proporción, una **huella** de cada trazo vectorial (normalizada a su propio tamaño, así que sobrevive a escalar y mover) y el hash de sus imágenes.
+
+En la auditoría, fuera de instancias:
+
+- **Copia del logo** (error): grupos de vectores o imágenes con la misma huella que un logo del sistema, aunque se hayan renombrado o escalado. Se identifica cuál logo es (la variante que comparte más trazos; ante empate, la de proporción más parecida).
+- **Parece un logo** (aviso): capas de dibujo (vectores, imágenes, grupos) con nombre de logo, por ejemplo un `logo-aliado.png` pegado. Puede ser legítimo (logo de un aliado), por eso es aviso y se puede ignorar.
+- **Logo ajeno** (error si es un componente local, aviso si es de otra library): instancias de componentes con nombre de logo que no son del sistema. Este caso lo reporta la regla de logos, no la de componentes ajenos, para no duplicarlo.
+
+Un marco llamado "Logo" que contiene la instancia correcta no se reporta. **Reemplazar por logo** pone la instancia elegida (el logo identificado o el más parecido por nombre y proporción, con un selector para cambiarlo) en el mismo lugar y orden, escalada para caber en la misma caja y centrada, y borra la copia. Un ⌘Z lo deshace. No detecta logos rotados, aplanados (*flatten*) ni escritos como texto. Los inventarios registrados antes de esta versión detectan logos solo por nombre: conviene volver a registrar el sistema.
 
 ### Qué revisó cada regla
 

@@ -15,6 +15,7 @@ import { mapLimit, Slicer } from '../scheduler';
 import { findPrevious, getFromCatalog } from '../storage/catalog';
 import { serializeCollection, serializeVariables, ValueResolver } from '../variables';
 import { PLUGIN_VERSION } from '../version';
+import { brandShapeOf } from './brand';
 
 type Status = PublishStatus | 'UNKNOWN';
 
@@ -137,6 +138,7 @@ export async function scanRegistry(): Promise<RegistryScanResult> {
           published: status !== 'UNPUBLISHED' && !isPrivateName(set.name),
           setKey: set.key,
           variant: variantOf(node),
+          brand: brandShapeOf(node, set.name),
         });
       } else {
         const status = statuses.get(node.id) ?? 'UNKNOWN';
@@ -146,6 +148,7 @@ export async function scanRegistry(): Promise<RegistryScanResult> {
           name: node.name,
           kind: 'COMPONENT',
           published: status !== 'UNPUBLISHED' && !isPrivateName(node.name),
+          brand: brandShapeOf(node),
         });
       }
       await slicer.maybeYield();
@@ -176,6 +179,8 @@ export async function scanRegistry(): Promise<RegistryScanResult> {
         c.layerSource = 'user';
       }
     }
+    const excluded = new Set(previous.components.filter((c) => c.brand?.excluded).map((c) => c.key));
+    for (const c of components) if (c.brand && excluded.has(c.key)) c.brand.excluded = true;
   }
 
   const stats: RegistryStats = {
@@ -193,6 +198,7 @@ export async function scanRegistry(): Promise<RegistryScanResult> {
       unpublished: components.filter((c) => !c.published).length,
       changed: componentStatus.filter((s) => s === 'CHANGED').length,
     },
+    logos: components.filter((c) => c.brand).length,
   };
 
   const changed = stats.styles.changed + stats.components.changed;

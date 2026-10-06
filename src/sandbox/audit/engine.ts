@@ -5,7 +5,7 @@ import { DEFAULT_THRESHOLDS, type AuditSettings } from '../../shared/config';
 import type { AuditNotice, AuditScope, AuditSummary, Finding, NodeRef } from '../../shared/findings';
 import type { Inventory } from '../../shared/inventory/schema';
 import type { LibraryStatus } from '../../shared/messages';
-import type { RuleId } from '../../shared/rules';
+import { isIgnorable, type RuleId } from '../../shared/rules';
 import { emit, progressReporter } from '../bridge';
 import { AbideError } from '../errors';
 import { Slicer } from '../scheduler';
@@ -190,8 +190,8 @@ async function checkNode(session: Session, frame: Frame, page: PageNode): Promis
     if (out.checked > 0) checked.push({ rule, count: out.checked });
     for (const draft of out.findings) {
       const severity = draft.severity ?? rule.meta.defaultSeverity;
-      // Only warnings can be ignored; errors always count.
-      const ignored = severity === 'warning' && (session.ignores.get(node.id)?.has(rule.meta.id) ?? false);
+      // Only warnings (and a few deliberate exceptions, see IGNORABLE_ERRORS) can be ignored.
+      const ignored = isIgnorable(rule.meta.id, severity) && (session.ignores.get(node.id)?.has(rule.meta.id) ?? false);
       findings.push({
         id: `${rule.meta.id}|${node.id}|${propertyKey(draft)}`,
         ruleId: rule.meta.id,

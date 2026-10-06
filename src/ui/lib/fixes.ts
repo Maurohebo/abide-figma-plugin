@@ -5,6 +5,8 @@ import { SUGGESTING_RULES } from '../../shared/rules';
 export function canApply(f: Finding): boolean {
   const s = f.suggestion;
   if (!s || !SUGGESTING_RULES.has(f.ruleId)) return false;
+  // Logos are replaced by an instance, not bound (see replaceLogo).
+  if (s.target.kind === 'component') return false;
   if (s.target.kind === 'style') return f.ruleId === 'typography/raw' && f.property.field === 'textStyleId';
   return f.property.field !== 'effects';
 }

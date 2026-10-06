@@ -3,8 +3,9 @@ import type { Profile } from '../config';
 
 /**
  * Inventory of a design system. Serialized as JSON for export/import, so every
- * change to this shape must bump INVENTORY_SCHEMA_VERSION and add a migration in
- * ./migrate.ts.
+ * breaking change to this shape must bump INVENTORY_SCHEMA_VERSION and add a
+ * migration in ./migrate.ts. New optional fields keep the version: older
+ * inventories simply lack them.
  */
 export const INVENTORY_SCHEMA_VERSION = 1 as const;
 export const INVENTORY_FORMAT = 'abide-inventory' as const;
@@ -116,6 +117,23 @@ export interface InvComponent {
   /** For variants: key of the parent component set. */
   setKey?: string;
   variant?: Record<string, string>;
+  /**
+   * Brand asset (logo) data, for instantiable components detected as logos by name.
+   * Absent on inventories registered before logo detection.
+   */
+  brand?: BrandShape;
+}
+
+/** What identifies a logo when it is copied instead of instantiated. */
+export interface BrandShape {
+  /** width / height of the component. */
+  aspect: number;
+  /** Scale-independent fingerprints of its vector paths (see core/brand pathFingerprint). */
+  paths: string[];
+  /** Hashes of the images it uses (raster logos). */
+  images: string[];
+  /** The user marked it as not being a logo (kept on re-registration). */
+  excluded?: boolean;
 }
 
 /** Lightweight listing entry, used by the catalog and the selection screen. */

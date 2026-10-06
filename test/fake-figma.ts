@@ -88,6 +88,10 @@ export function node(type: string, props: Json = {}, children?: FakeNode[]): Fak
     n.width = w;
     n.height = h;
   };
+  n.rescale = (scale: number) => {
+    n.width = Number(n.width ?? 0) * scale;
+    n.height = Number(n.height ?? 0) * scale;
+  };
   n.setBoundVariable = (field: string, variable: { id: string } | null) => {
     const bound = { ...((n.boundVariables as Json | undefined) ?? {}) };
     if (variable) bound[field] = alias(variable.id);

@@ -1,4 +1,4 @@
-import type { Layer } from '../../shared/inventory/schema';
+import type { InvComponent, Layer } from '../../shared/inventory/schema';
 import { Badge, Button, Notice, ProgressBar, Section, TextField } from '../components/ui';
 import { useT } from '../i18n/use-t';
 import { activateSystem, exportRegistry, saveRegistry, scanRegistry } from '../state/actions';
@@ -23,6 +23,50 @@ function ScanProgress() {
       <ProgressBar value={progress ? progress.done / Math.max(progress.total, 1) : null} />
       <span className="text-fg-secondary">{label}</span>
     </div>
+  );
+}
+
+/** Logo components grouped by family (component set, or the component itself). */
+function logoFamilies(components: InvComponent[]): { key: string; name: string; count: number }[] {
+  const byKey = new Map(components.map((c) => [c.key, c]));
+  const families = new Map<string, { key: string; name: string; count: number }>();
+  for (const c of components) {
+    if (!c.brand) continue;
+    const key = c.setKey ?? c.key;
+    const family = families.get(key) ?? { key, name: byKey.get(key)?.name ?? c.name, count: 0 };
+    family.count += 1;
+    families.set(key, family);
+  }
+  return [...families.values()];
+}
+
+function LogosSection() {
+  const t = useT();
+  const registry = useStore((s) => s.registry);
+  const families = logoFamilies(registry.result!.draft.components);
+  return (
+    <Section title={t('registry.brand.title')} hint={families.length > 0 ? t('registry.brand.hint') : undefined}>
+      {families.length === 0 ? (
+        <p className="text-fg-secondary">{t('registry.brand.none')}</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {families.map((f) => (
+            <li key={f.key}>
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={!registry.logosExcluded[f.key]}
+                  onChange={(e) => updateRegistry((r) => ({ logosExcluded: { ...r.logosExcluded, [f.key]: !e.target.checked } }))}
+                />
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{f.name}</span>
+                {f.count > 1 && <span className="text-fg-secondary">{t('registry.brand.variants', { count: f.count })}</span>}
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   );
 }
 
@@ -104,6 +148,8 @@ function Result() {
           </ul>
         </Section>
       )}
+
+      <LogosSection />
 
       <div className="flex flex-wrap gap-2 px-4 py-3">
         <Button variant="primary" disabled={registry.status === 'saving'} onClick={() => void saveRegistry()}>

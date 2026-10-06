@@ -1,3 +1,4 @@
+import { logoRule } from './brand';
 import { colorRule } from './color';
 import { detachedRule, foreignInstanceRule, overrideRule } from './components';
 import { effectsRule } from './effects';
@@ -22,6 +23,7 @@ export const ALL_RULES: Rule[] = [
   foreignInstanceRule,
   detachedRule,
   overrideRule,
+  logoRule,
   primitiveDirectRule,
   scopeMismatchRule,
 ];

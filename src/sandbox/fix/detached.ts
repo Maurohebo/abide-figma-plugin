@@ -99,15 +99,19 @@ async function copyTexts(from: FrameNode, to: InstanceNode): Promise<number> {
   return copied;
 }
 
-function copyLayout(from: FrameNode, to: InstanceNode): void {
-  const set = (prop: string) => {
+/** Copies layout properties that apply in the target's context, skipping the rest. */
+export function copyProps(from: SceneNode, to: SceneNode, props: string[]): void {
+  for (const prop of props) {
     try {
       (to as unknown as Record<string, unknown>)[prop] = (from as unknown as Record<string, unknown>)[prop];
     } catch {
       // Not applicable in this context (e.g. FILL outside auto layout).
     }
-  };
-  ['layoutPositioning', 'layoutAlign', 'layoutGrow', 'constraints', 'layoutSizingHorizontal', 'layoutSizingVertical'].forEach(set);
+  }
+}
+
+function copyLayout(from: FrameNode, to: InstanceNode): void {
+  copyProps(from, to, ['layoutPositioning', 'layoutAlign', 'layoutGrow', 'constraints', 'layoutSizingHorizontal', 'layoutSizingVertical']);
   const fixedW = from.layoutSizingHorizontal === 'FIXED';
   const fixedH = from.layoutSizingVertical === 'FIXED';
   if (fixedW || fixedH) {

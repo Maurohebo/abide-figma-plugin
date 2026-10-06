@@ -2,6 +2,7 @@ import { InventoryFormatError, parseInventory } from '../../shared/inventory/mig
 import type { AuditScope, Finding } from '../../shared/findings';
 import type { Inventory } from '../../shared/inventory/schema';
 import type { Locale } from '../../shared/messages';
+import { isIgnorable } from '../../shared/rules';
 import { bridge, BridgeError } from '../bridge';
 import { detectLocale, hasKey, translate, type Params } from '../i18n';
 import { copyText, downloadText, slug } from '../lib/files';
@@ -189,10 +190,13 @@ export async function scanRegistry(): Promise<void> {
     versionLabel: result.draft.versionLabel ?? '',
     includeUnpublished: result.draft.includesUnpublished,
     layers: Object.fromEntries(result.draft.collections.map((c) => [c.key, c.layer])),
+    logosExcluded: Object.fromEntries(
+      result.draft.components.filter((c) => c.brand).map((c) => [c.setKey ?? c.key, Boolean(c.brand!.excluded)]),
+    ),
   });
 }
 
-/** Draft plus the user's edits (name, label, layer corrections). */
+/** Draft plus the user's edits (name, label, layer corrections, logos marked as not logos). */
 export function registryInventory(): Inventory | null {
   const r = getState().registry;
   if (!r.result) return null;
@@ -205,6 +209,11 @@ export function registryInventory(): Inventory | null {
     collections: draft.collections.map((c) => {
       const layer = r.layers[c.key] ?? c.layer;
       return layer === c.layer ? c : { ...c, layer, layerSource: 'user' as const };
+    }),
+    components: draft.components.map((c) => {
+      if (!c.brand) return c;
+      const { excluded: _, ...shape } = c.brand;
+      return { ...c, brand: r.logosExcluded[c.setKey ?? c.key] ? { ...shape, excluded: true } : shape };
     }),
   };
 }
@@ -258,9 +267,10 @@ export async function focusNode(nodeId: string): Promise<void> {
 export async function applyFixes(findings: Finding[], choices: Record<string, string> = {}): Promise<void> {
   const items = findings.flatMap((f) => {
     const s = f.suggestion;
-    if (!s) return [];
+    if (!s || s.target.kind === 'component') return [];
+    const kind = s.target.kind;
     const key = choices[f.id] ?? s.target.key;
-    return [{ findingId: f.id, nodeId: f.node.id, property: f.property, target: { kind: s.target.kind, key } }];
+    return [{ findingId: f.id, nodeId: f.node.id, property: f.property, target: { kind, key } }];
   });
   if (items.length === 0) return;
   updateAudit({ applying: true });
@@ -286,9 +296,9 @@ export async function applyFixes(findings: Finding[], choices: Record<string, st
   }
 }
 
-/** Ignores (or restores) warnings for their layer and rule, in this file. Errors cannot be ignored. */
+/** Ignores (or restores) findings for their layer and rule, in this file. Only warnings and IGNORABLE_ERRORS. */
 export async function setIgnored(findings: Finding[], ignored: boolean): Promise<void> {
-  const targets = findings.filter((f) => f.severity === 'warning' && Boolean(f.ignored) !== ignored);
+  const targets = findings.filter((f) => isIgnorable(f.ruleId, f.severity) && Boolean(f.ignored) !== ignored);
   if (targets.length === 0) return;
   updateAudit({ applying: true });
   try {
@@ -299,7 +309,9 @@ export async function setIgnored(findings: Finding[], ignored: boolean): Promise
     // The setting is per layer and rule: every finding of that pair changes.
     const pairs = new Set(targets.map((f) => `${f.node.id}|${f.ruleId}`));
     updateAudit((a) => {
-      const changed = a.findings.filter((f) => f.severity === 'warning' && pairs.has(`${f.node.id}|${f.ruleId}`) && Boolean(f.ignored) !== ignored);
+      const changed = a.findings.filter(
+        (f) => isIgnorable(f.ruleId, f.severity) && pairs.has(`${f.node.id}|${f.ruleId}`) && Boolean(f.ignored) !== ignored,
+      );
       const ids = new Set(changed.map((f) => f.id));
       return {
         findings: a.findings.map((f) => (ids.has(f.id) ? { ...f, ignored: ignored || undefined } : f)),
@@ -343,20 +355,39 @@ function componentLabel(finding: Finding): string {
     : finding.node.name;
 }
 
+/** Drops every finding of a layer that no longer exists (replaced by an instance). */
+function dropNode(nodeId: string): void {
+  updateAudit((a) => {
+    const gone = a.findings.filter((f) => f.node.id === nodeId);
+    return {
+      findings: a.findings.filter((f) => f.node.id !== nodeId),
+      fixed: a.fixed + 1,
+      summary: a.summary && shiftSummary(a.summary, gone.filter((f) => !f.ignored), -1),
+    };
+  });
+}
+
+/** Replaces a logo copy (or a non-system logo) with the chosen library logo, fitted in the same box. */
+export async function replaceLogo(finding: Finding, componentKey: string): Promise<void> {
+  const option = finding.suggestion?.options?.find((o) => o.key === componentKey) ?? finding.suggestion?.target;
+  updateAudit({ applying: true });
+  try {
+    await bridge.request('brand/replace', { nodeId: finding.node.id, componentKey });
+    dropNode(finding.node.id);
+    showToast('success', t('brand.replaced', { name: option?.name ?? '' }));
+  } catch (error) {
+    showToast('danger', errorText(error));
+  } finally {
+    updateAudit({ applying: false });
+  }
+}
+
 /** Replaces a detached layer by a new instance of the variant it came from (one undo step). */
 export async function replaceDetached(finding: Finding): Promise<void> {
   updateAudit({ applying: true });
   try {
     const { texts } = await bridge.request('detached/replace', { nodeId: finding.node.id });
-    // The detached layer is gone: drop all its findings.
-    updateAudit((a) => {
-      const gone = a.findings.filter((f) => f.node.id === finding.node.id);
-      return {
-        findings: a.findings.filter((f) => f.node.id !== finding.node.id),
-        fixed: a.fixed + 1,
-        summary: a.summary && shiftSummary(a.summary, gone.filter((f) => !f.ignored), -1),
-      };
-    });
+    dropNode(finding.node.id);
     showToast('success', t('detached.replaced', { name: componentLabel(finding), count: texts }));
   } catch (error) {
     showToast('danger', errorText(error));

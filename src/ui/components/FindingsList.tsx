@@ -1,10 +1,10 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Finding, ValueRef } from '../../shared/findings';
-import { RULE_IDS, SUGGESTING_RULES, type RuleId } from '../../shared/rules';
+import { isIgnorable, RULE_IDS, SUGGESTING_RULES, type RuleId } from '../../shared/rules';
 import { useT } from '../i18n/use-t';
 import { canApply, canApplyInBulk } from '../lib/fixes';
-import { applyFixes, focusNode, resetOverride, setIgnored } from '../state/actions';
+import { applyFixes, focusNode, replaceLogo, resetOverride, setIgnored } from '../state/actions';
 import { useStore } from '../state/store';
 import { DetachedActions } from './DetachedActions';
 import { Badge, Button, Swatch, cx } from './ui';
@@ -53,9 +53,13 @@ function Row({ finding, editable, busy, choice, onChoose }: RowProps) {
   const showSuggestion = SUGGESTING_RULES.has(finding.ruleId);
   const applicable = editable && !finding.ignored && canApply(finding);
   const detached = finding.ruleId === 'component/detached';
-  // Detached layers are handled with replace/request instead of ignore.
-  const ignorable = editable && finding.severity === 'warning' && !detached;
+  const logo = finding.ruleId === 'brand/logo';
+  const ignorable = editable && isIgnorable(finding.ruleId, finding.severity);
+  // Detached layers show Ignore next to their own actions until ignored.
+  const ignoreInRow = ignorable && !(detached && !finding.ignored);
   const resettable = editable && !finding.ignored && finding.ruleId === 'component/override' && (finding.property.groups?.length ?? 0) > 0;
+  const replaceable = editable && !finding.ignored && logo && Boolean(s);
+  const kindKey = logo ? 'suggestion.logo' : 'suggestion';
   const message = t(finding.message.key, finding.message.params);
   const focus = () => void focusNode(finding.node.id);
 
@@ -89,23 +93,25 @@ function Row({ finding, editable, busy, choice, onChoose }: RowProps) {
         <span className={cx('text-fg-secondary', WRAP)}>
           {finding.node.name} · {finding.node.pageName}
         </span>
-        {detached && editable && !finding.ignored && <DetachedActions finding={finding} busy={busy} />}
+        {detached && editable && !finding.ignored && (
+          <DetachedActions finding={finding} busy={busy} onIgnore={ignorable ? () => void setIgnored([finding], true) : undefined} />
+        )}
         {detached && !editable && finding.request && (
           <span className="rounded-md bg-surface-secondary px-2 py-1 text-fg-secondary [overflow-wrap:anywhere]">
             {finding.request.note}
           </span>
         )}
-        {(showSuggestion || ignorable || resettable || finding.ignored) && (
+        {(showSuggestion || ignoreInRow || resettable || finding.ignored) && (
           <span className="flex flex-wrap items-center gap-1.5 text-fg-secondary">
             {finding.ignored && <Badge>{t('ignore.badge')}</Badge>}
             {showSuggestion &&
               (s ? (
                 <>
-                  <Badge tone={s.match === 'exact' ? 'success' : 'brand'}>{t(`suggestion.${s.match}`)}</Badge>
+                  <Badge tone={s.match === 'exact' ? 'success' : 'brand'}>{t(`${kindKey}.${s.match}`)}</Badge>
                   {s.value.kind === 'color' && <ValueBadge value={s.value} />}
                   {s.options && s.options.length > 1 ? (
                     <select
-                      aria-label={t('suggestion.choose')}
+                      aria-label={t(logo ? 'suggestion.chooseLogo' : 'suggestion.choose')}
                       className="h-5 max-w-full min-w-0 flex-1 basis-32 rounded border border-line bg-surface px-0.5 font-mono text-[10px] text-fg"
                       value={choice ?? s.target.key}
                       onClick={stop}
@@ -129,11 +135,11 @@ function Row({ finding, editable, busy, choice, onChoose }: RowProps) {
                   {s.value.kind === 'number' && <span>{t('value.px', { value: s.value.value })}</span>}
                 </>
               ) : (
-                <span className="text-fg-tertiary">{t('suggestion.none')}</span>
+                <span className="text-fg-tertiary">{t(logo ? 'suggestion.logo.none' : 'suggestion.none')}</span>
               ))}
-            {(ignorable || applicable || resettable) && (
+            {(ignoreInRow || applicable || resettable || replaceable) && (
               <span className="ml-auto flex shrink-0 gap-1">
-                {ignorable && (
+                {ignoreInRow && (
                   <Button
                     size="sm"
                     variant="ghost"
@@ -157,6 +163,19 @@ function Row({ finding, editable, busy, choice, onChoose }: RowProps) {
                     }}
                   >
                     {t('override.reset')}
+                  </Button>
+                )}
+                {replaceable && s && (
+                  <Button
+                    size="sm"
+                    variant={s.match === 'exact' ? 'primary' : 'secondary'}
+                    disabled={busy}
+                    onClick={(e) => {
+                      stop(e);
+                      void replaceLogo(finding, choice ?? s.target.key);
+                    }}
+                  >
+                    {t('brand.replace')}
                   </Button>
                 )}
                 {applicable && s && (

@@ -1,7 +1,7 @@
 import { overrideGroups } from '../../../core/overrides';
 import { RULES } from '../../../shared/rules';
 import { readRequest } from '../../fix/detached';
-import { componentName, isSystemComponent, tList } from './helpers';
+import { componentName, isLogoComponent, isSystemComponent, tList } from './helpers';
 import type { Rule, RuleOutput } from './types';
 
 /** Instances (not nested in another component) whose main component is not part of the system. */
@@ -23,6 +23,8 @@ export const foreignInstanceRule: Rule = {
       return out;
     }
     if (isSystemComponent(ctx, main)) return out;
+    // Logo components are judged by the logo rule, which suggests the library logo.
+    if (ctx.index?.brand.logos.length && isLogoComponent(main)) return out;
     const name = componentName(ctx, main);
     out.findings.push({
       severity: main.remote ? 'warning' : undefined,

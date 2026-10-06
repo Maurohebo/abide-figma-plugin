@@ -33,6 +33,8 @@ export interface RegistryState {
   versionLabel: string;
   includeUnpublished: boolean;
   layers: Record<string, Layer>;
+  /** Logo families (component set key, or component key) the user marked as not logos. */
+  logosExcluded: Record<string, boolean>;
   savedId: string | null;
 }
 
@@ -64,6 +66,7 @@ export const initialRegistry: RegistryState = {
   versionLabel: '',
   includeUnpublished: false,
   layers: {},
+  logosExcluded: {},
   savedId: null,
 };
 

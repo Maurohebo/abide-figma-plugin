@@ -1,3 +1,4 @@
+import { isBrandName } from '../../../core/brand';
 import { componentDisplayName, numberCandidates, type ModeLookup } from '../../../core/inventory-index';
 import { matchNumber } from '../../../core/match';
 import { overrideFieldsOf } from '../../../core/overrides';
@@ -100,6 +101,12 @@ export function isSystemComponent(ctx: RuleContext, main: ComponentNode): boolea
   if (index.componentsByKey.has(main.key)) return true;
   const parent = main.parent;
   return parent?.type === 'COMPONENT_SET' && index.componentsByKey.has(parent.key);
+}
+
+/** Component named as a brand asset (variants: by their set's name), e.g. "Logo Seguros Bolívar". */
+export function isLogoComponent(main: ComponentNode): boolean {
+  const parent = main.parent;
+  return isBrandName(parent?.type === 'COMPONENT_SET' ? parent.name : main.name);
 }
 
 export function componentName(ctx: RuleContext, main: ComponentNode): string {

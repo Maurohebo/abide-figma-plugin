@@ -50,6 +50,24 @@ const buttonSet = node('COMPONENT_SET', { name: 'Button', key: 'cs-button' }, [
   node('COMPONENT', { name: 'Type=Ghost', key: 'c-ghost', variantProperties: { Type: 'Ghost' } }),
 ]);
 
+// A logo family: the horizontal logo is symbol (shape A) + wordmark (shape B).
+const wave = (seed: number) => (scale: number, dx: number, dy: number) => {
+  const pts = Array.from({ length: 16 }, (_, i) => [i * 10 * scale + dx, (((i * seed) % 7) + (i % 3)) * scale + dy]);
+  return `M ${pts[0]!.join(' ')} ` + pts.slice(1).map((p) => `L ${p.join(' ')}`).join(' ') + ' Z';
+};
+const shapeA = wave(3);
+const shapeB = wave(5);
+const vector = (name: string, data: string) => node('VECTOR', { name, vectorPaths: [{ windingRule: 'NONZERO', data }] });
+const logoSet = node('COMPONENT_SET', { name: 'Logo Marca', key: 'cs-logo' }, [
+  node('COMPONENT', { name: 'Estilo=Horizontal', key: 'c-logo-h', width: 120, height: 40, variantProperties: { Estilo: 'Horizontal' } }, [
+    node('GROUP', { name: 'Símbolo' }, [vector('A', shapeA(1, 0, 0))]),
+    vector('B', shapeB(1, 50, 0)),
+  ]),
+  node('COMPONENT', { name: 'Estilo=Isotipo', key: 'c-logo-iso', width: 40, height: 40, variantProperties: { Estilo: 'Isotipo' } }, [
+    vector('A', shapeA(2, 0, 0)),
+  ]),
+]);
+
 // Consumer file content
 // Main component of the system button: radius 4 and the layers its instances show.
 const systemButton = {
@@ -118,7 +136,28 @@ const hiddenVar = node('RECTANGLE', { name: 'HiddenVar', boundVariables: { opaci
 const darkModes = { 'VariableCollectionId:2': '2:1' };
 const darkLabel = node('TEXT', { name: 'DarkLabel', fills: [solid('#FFFFFF')], resolvedVariableModes: darkModes });
 const dark = node('FRAME', { name: 'Dark', resolvedVariableModes: darkModes }, [darkLabel]);
+// Logos: a library instance (fine, also inside a wrapper named "Logo"), a pasted
+// copy renamed "Group 7", an image named like a logo, a local logo component, and
+// an icon whose name only resembles the word.
+const systemLogo = { key: 'c-logo-h', name: 'Estilo=Horizontal', type: 'COMPONENT', remote: true, parent: { type: 'COMPONENT_SET', key: 'cs-logo', name: 'Logo Marca' } };
+const logoInstance = node('INSTANCE', { name: 'Logo Marca', main: systemLogo });
+const logoWrapper = node('FRAME', { name: 'Logo' }, [logoInstance]);
+const pastedLogo = node('GROUP', { name: 'Group 7', x: 100, y: 50, width: 60, height: 20 }, [
+  vector('Vector', shapeA(0.5, 300, 10)),
+  vector('Vector', shapeB(0.5, 325, 10)),
+]);
+const imageLogo = node('RECTANGLE', { name: 'logo-aliado.png', width: 80, height: 40, fills: [{ type: 'IMAGE', imageHash: 'img-1', visible: true, scaleMode: 'FIT' }] });
+const oldLogo = node('INSTANCE', { name: 'Logo viejo', main: { key: 'local-logo', name: 'Logo viejo', remote: false, parent: null } });
+const logoutIcon = vector('Icon/logout', 'M 0 0 L 10 0 L 10 10 Z');
+// Importable library logo, to replace copies with.
+const libraryLogo: Record<string, unknown> = { ...systemLogo };
+libraryLogo.createInstance = () => node('INSTANCE', { name: 'Logo Marca', main: libraryLogo, width: 120, height: 40 });
 const consumerPage = node('PAGE', { name: 'Checkout' }, [
+  logoWrapper,
+  pastedLogo,
+  imageLogo,
+  oldLogo,
+  logoutIcon,
   brandFrame,
   boundRect,
   label,
@@ -146,7 +185,7 @@ beforeAll(async () => {
   (globalThis as Record<string, unknown>).__html__ = '<html></html>';
   fake.load({
     name: 'DS Library',
-    pages: [node('PAGE', { name: 'Components' }, [buttonSet])],
+    pages: [node('PAGE', { name: 'Components' }, [buttonSet, logoSet])],
     collections: [prim, sem],
     variables,
   });
@@ -172,8 +211,19 @@ describe('sandbox', () => {
       ['Button', 'COMPONENT_SET', undefined],
       ['Type=Primary', 'COMPONENT', 'cs-button'],
       ['Type=Ghost', 'COMPONENT', 'cs-button'],
+      ['Logo Marca', 'COMPONENT_SET', undefined],
+      ['Estilo=Horizontal', 'COMPONENT', 'cs-logo'],
+      ['Estilo=Isotipo', 'COMPONENT', 'cs-logo'],
     ]);
-    expect(scan.stats.components).toMatchObject({ sets: 1, variants: 2, standalone: 0 });
+    expect(scan.stats.components).toMatchObject({ sets: 2, variants: 4, standalone: 0 });
+    // Logos are detected by name and fingerprinted by artwork; the other components are not logos.
+    expect(scan.stats.logos).toBe(2);
+    const horizontal = inv.components.find((c) => c.key === 'c-logo-h')!.brand!;
+    expect(horizontal.aspect).toBe(3);
+    expect(horizontal.paths).toHaveLength(2);
+    // The symbol is the same shape at another scale in both variants.
+    expect(inv.components.find((c) => c.key === 'c-logo-iso')!.brand!.paths[0]).toBe(horizontal.paths[0]);
+    expect(inv.components.find((c) => c.key === 'c-button-primary' || c.name === 'Type=Primary')!.brand).toBeUndefined();
     expect(inv.revision).toBe(1);
   });
 
@@ -193,7 +243,7 @@ describe('sandbox', () => {
       variables: [{ id: 'L:1', key: 'k-local', name: 'my-black', variableCollectionId: 'VariableCollectionId:L', resolvedType: 'COLOR', valuesByMode: { 'L:0': color('#000000') } }],
       remote: { variables, collections: [prim, sem] },
       libraries: [{ key: 'col-sem', name: 'Semantic', libraryName: 'DS Library' }],
-      components: { 'c-ghost': ghostComponent },
+      components: { 'c-ghost': ghostComponent, 'c-logo-h': libraryLogo },
     });
     const active = (await fake.request('system/set-active', { id: saved.id })) as ActiveSystem;
     expect(active).toMatchObject({ storedIn: 'document', libraryStatus: 'enabled' });
@@ -266,6 +316,24 @@ describe('sandbox', () => {
       const judged = findings.filter((f) => ['StyledText', 'StyledPaint', 'HiddenVar'].includes(f.node.name));
       expect(judged).toEqual([]);
       expect(mismatch[0]!.suggestion).toMatchObject({ match: 'exact', target: { name: 'bg/shape' } });
+    });
+
+    it('reports logo copies, look-alikes and logos from outside the system, but not library logos', () => {
+      expect(of('brand/logo').map((f) => [f.node.name, f.severity, f.message.key])).toEqual([
+        ['Group 7', 'error', 'finding.brand/logo.copy'],
+        ['logo-aliado.png', 'warning', 'finding.brand/logo.named'],
+        ['Logo viejo', 'error', 'finding.brand/logo.local'],
+      ]);
+      const copy = of('brand/logo')[0]!;
+      // Identified by its artwork although renamed and scaled: the horizontal logo (symbol + wordmark).
+      expect(copy.message.params).toEqual({ name: 'Logo Marca · Estilo=Horizontal' });
+      expect(copy.suggestion).toMatchObject({ match: 'exact', target: { kind: 'component', key: 'c-logo-h' } });
+      expect(copy.suggestion!.options!.map((o) => o.key)).toEqual(['c-logo-h', 'c-logo-iso']);
+      // 80×40 image: the horizontal logo fits better than the square symbol.
+      expect(of('brand/logo')[1]!.suggestion).toMatchObject({ match: 'nearest', target: { key: 'c-logo-h' } });
+      // The local logo component is reported once, by the logo rule.
+      expect(findings.filter((f) => f.node.name === 'Logo viejo').map((f) => f.ruleId)).toEqual(['brand/logo']);
+      expect(summary.checkedByRule['brand/logo']).toBe(4);
     });
 
     it('summarises the run', () => {
@@ -398,6 +466,13 @@ describe('sandbox', () => {
       expect(detached.annotations).toEqual([]);
     });
 
+    it('can be ignored although it is an error: a detachment is sometimes needed', async () => {
+      await fake.request('ignore/set', { items: [{ nodeId: detached.id, ruleId: 'component/detached' }], ignored: true });
+      expect((await detachedFindings())[0]).toMatchObject({ severity: 'error', ignored: true });
+      await fake.request('ignore/set', { items: [{ nodeId: detached.id, ruleId: 'component/detached' }], ignored: false });
+      expect((await detachedFindings())[0]!.ignored).toBeUndefined();
+    });
+
     it('replaces the layer with the variant it came from, keeping place, size and texts', async () => {
       const index = consumerPage.children!.indexOf(detached);
       const undoBefore = fake.api.undoSteps;
@@ -434,6 +509,32 @@ describe('sandbox', () => {
       fake.api.editorType = 'dev';
       try {
         await expect(reset(pill, ['radius'])).rejects.toThrow(/fix\/read-only/);
+      } finally {
+        fake.api.editorType = 'figma';
+      }
+    });
+  });
+
+  describe('logos', () => {
+    it('replaces a copy with the library logo, fitted and centred in the same box, as one undo step', async () => {
+      const index = consumerPage.children!.indexOf(pastedLogo);
+      const undoBefore = fake.api.undoSteps;
+      const result = (await fake.request('brand/replace', { nodeId: pastedLogo.id, componentKey: 'c-logo-h' })) as { instanceId: string };
+      const logo = consumerPage.children![index]!;
+      expect(consumerPage.children).not.toContain(pastedLogo);
+      expect(logo).toMatchObject({ id: result.instanceId, type: 'INSTANCE', x: 100, y: 50, width: 60, height: 20 });
+      expect(fake.api.undoSteps).toBe(undoBefore + 1);
+
+      const before = fake.events('audit/findings').length;
+      await fake.request('audit/start', { scope: 'page' });
+      const after = fake.events('audit/findings').slice(before).flatMap((e) => e.findings as Finding[]);
+      expect(after.filter((f) => f.ruleId === 'brand/logo').map((f) => f.node.name)).toEqual(['logo-aliado.png', 'Logo viejo']);
+    });
+
+    it('is not available in Dev Mode', async () => {
+      fake.api.editorType = 'dev';
+      try {
+        await expect(fake.request('brand/replace', { nodeId: imageLogo.id, componentKey: 'c-logo-h' })).rejects.toThrow(/fix\/read-only/);
       } finally {
         fake.api.editorType = 'figma';
       }

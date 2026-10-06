@@ -37,6 +37,8 @@ export interface RegistryStats {
   variables: { total: number; hidden: number };
   styles: { total: number; unpublished: number; changed: number };
   components: { sets: number; variants: number; standalone: number; unpublished: number; changed: number };
+  /** Components detected as logos (by name). */
+  logos: number;
 }
 
 export interface RegistryScanResult {
@@ -107,6 +109,8 @@ export interface Requests {
   'detached/cancel-request': { req: { nodeId: string }; res: { findings: Finding[] } };
   /** Restores override groups to the component's values; returns the layer's findings re-checked (all rules). */
   'override/reset': { req: { nodeId: string; groups: string[] }; res: { findings: Finding[] } };
+  /** Replaces a logo copy (or a non-system logo) with an instance of a system logo. */
+  'brand/replace': { req: { nodeId: string; componentKey: string }; res: { instanceId: string } };
   'ignore/set': { req: { items: { nodeId: string; ruleId: RuleId }[]; ignored: boolean }; res: { count: number } };
 }
 

@@ -192,6 +192,11 @@ export function createMockBridge(): Bridge {
       await sleep(150);
       return { findings: lastFindings.filter((f) => f.node.id === nodeId && f.ruleId !== 'component/override' && f.ruleId !== 'radius/raw') };
     },
+    'brand/replace': async () => {
+      if (readOnly) throw new BridgeError('fix/read-only', 'Dev Mode');
+      await sleep(200);
+      return { instanceId: 'new-logo' };
+    },
     'ignore/set': async ({ items }) => {
       if (readOnly) throw new BridgeError('ignore/read-only', 'Dev Mode');
       await sleep(100);

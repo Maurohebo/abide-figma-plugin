@@ -8,6 +8,7 @@ export type Category =
   | 'effects'
   | 'origin'
   | 'components'
+  | 'brand'
   | 'tokens';
 
 export const CATEGORIES: Category[] = [
@@ -18,6 +19,7 @@ export const CATEGORIES: Category[] = [
   'effects',
   'origin',
   'components',
+  'brand',
   'tokens',
 ];
 
@@ -36,6 +38,7 @@ export const RULE_IDS = [
   'component/foreign-instance',
   'component/detached',
   'component/override',
+  'brand/logo',
   'tokens/primitive-direct',
   'tokens/scope-mismatch',
 ] as const;
@@ -72,6 +75,7 @@ export const RULES: Record<RuleId, RuleMeta> = {
   },
   'component/detached': { id: 'component/detached', category: 'components', defaultSeverity: 'error', needs: [] },
   'component/override': { id: 'component/override', category: 'components', defaultSeverity: 'warning', needs: [] },
+  'brand/logo': { id: 'brand/logo', category: 'brand', defaultSeverity: 'error', needs: ['components'] },
   'tokens/primitive-direct': {
     id: 'tokens/primitive-direct',
     category: 'tokens',
@@ -93,6 +97,18 @@ export const SUGGESTING_RULES: ReadonlySet<RuleId> = new Set<RuleId>([
   'radius/raw',
   'stroke/raw',
   'typography/raw',
+  'brand/logo',
   'tokens/primitive-direct',
   'tokens/scope-mismatch',
 ]);
+
+/**
+ * Rules whose errors can be ignored too (normally only warnings can): a detached
+ * instance is sometimes needed on purpose.
+ */
+export const IGNORABLE_ERRORS: ReadonlySet<RuleId> = new Set<RuleId>(['component/detached']);
+
+/** Whether a finding of this rule and severity may be ignored. */
+export function isIgnorable(ruleId: RuleId, severity: Severity): boolean {
+  return severity === 'warning' || IGNORABLE_ERRORS.has(ruleId);
+}
