@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "es2017",
+    "lib": ["es2019"],
+    "types": ["@figma/plugin-typings"]
+  },
+  "include": ["src/sandbox", "src/shared", "src/core"]
+}

@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/*
+ * UI colours come from the variables Figma injects with `themeColors: true`
+ * (https://developers.figma.com/docs/plugins/css-variables/), so the plugin follows
+ * Figma's light/dark theme. Fallbacks are Figma's light values, used by `pnpm dev:ui`.
+ * `inline` makes utilities reference the Figma variables directly.
+ */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+
+  --color-surface: var(--figma-color-bg, #ffffff);
+  --color-surface-secondary: var(--figma-color-bg-secondary, #f5f5f5);
+  --color-surface-tertiary: var(--figma-color-bg-tertiary, #e6e6e6);
+  --color-surface-hover: var(--figma-color-bg-hover, #f5f5f5);
+  --color-surface-pressed: var(--figma-color-bg-pressed, #e6e6e6);
+  --color-surface-selected: var(--figma-color-bg-selected, #e5f4ff);
+
+  --color-brand: var(--figma-color-bg-brand, #0d99ff);
+  --color-brand-hover: var(--figma-color-bg-brand-hover, #007be5);
+  --color-brand-soft: var(--figma-color-bg-brand-tertiary, #e5f4ff);
+  --color-danger: var(--figma-color-bg-danger, #f24822);
+  --color-danger-soft: var(--figma-color-bg-danger-tertiary, #ffe2e0);
+  --color-warning: var(--figma-color-bg-warning, #ffcd29);
+  --color-warning-soft: var(--figma-color-bg-warning-tertiary, #fff1c2);
+  --color-success-soft: var(--figma-color-bg-success-tertiary, #dcf4e5);
+
+  --color-fg: var(--figma-color-text, rgba(0, 0, 0, 0.9));
+  --color-fg-secondary: var(--figma-color-text-secondary, rgba(0, 0, 0, 0.5));
+  --color-fg-tertiary: var(--figma-color-text-tertiary, rgba(0, 0, 0, 0.3));
+  --color-fg-disabled: var(--figma-color-text-disabled, rgba(0, 0, 0, 0.3));
+  --color-fg-onbrand: var(--figma-color-text-onbrand, #ffffff);
+  --color-fg-brand: var(--figma-color-text-brand, #007be5);
+  --color-fg-danger: var(--figma-color-text-danger, #dc3412);
+  --color-fg-warning: var(--figma-color-text-warning, #b86200);
+  --color-fg-success: var(--figma-color-text-success, #009951);
+
+  --color-line: var(--figma-color-border, #e6e6e6);
+  --color-line-strong: var(--figma-color-border-strong, #2c2c2c);
+  --color-line-selected: var(--figma-color-border-selected, #0d99ff);
+
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 16px;
+  background: var(--color-surface);
+  color: var(--color-fg);
+}
+
+/* Checkerboard behind colour swatches, so translucent colours are visible. */
+.swatch {
+  background-image:
+    linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}

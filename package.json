@@ -1,0 +1,40 @@
+{
+  "name": "abide-figma-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Abide – Design System Linter: Figma plugin that audits files against a registered design system.",
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:ui": "vite --config vite.config.ts",
+    "build": "node scripts/build.mjs",
+    "verify:ui": "node scripts/verify-ui.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.sandbox.json && tsc -p tsconfig.ui.json && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@tanstack/react-virtual": "^3.14.13",
+    "fflate": "^0.8.3",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.140.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.6.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.3",
+    "typescript": "7.0.2",
+    "vite": "^8.3.2",
+    "vite-plugin-singlefile": "^2.3.3",
+    "vitest": "^5.0.3"
+  }
+}
