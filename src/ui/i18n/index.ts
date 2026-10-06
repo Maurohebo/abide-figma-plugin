@@ -13,8 +13,18 @@ export const LOCALES: Locale[] = ['es', 'en'];
 
 export type Params = Record<string, string | number | undefined>;
 
-/** Language until the user picks one (their choice is remembered in prefs). */
-export const DEFAULT_LOCALE: Locale = 'es';
+/**
+ * Language until the user picks one (their choice is remembered in prefs). The
+ * plugin API does not expose Figma's language, so this follows the languages the
+ * plugin window reports (the app's / browser's): the first supported one, else English.
+ */
+export function detectLocale(languages: readonly string[] = navigator.languages?.length ? navigator.languages : [navigator.language]): Locale {
+  for (const language of languages) {
+    const code = language.toLowerCase().slice(0, 2);
+    if ((LOCALES as string[]).includes(code)) return code as Locale;
+  }
+  return 'en';
+}
 
 /**
  * Looks up `key` (falling back to English, then to the key itself) and fills

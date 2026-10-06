@@ -38,7 +38,19 @@ En Dev Mode aparece en el panel **Plugins** del inspector (solo lectura).
 
 Para volver a ejecutar tras un cambio: **Plugins → Development → Abide…** o `⌥⌘P` (*Run last plugin*). Si tu versión de Figma tiene la opción **Hot reload plugin** en ese menú, actívala y se recarga sola al cambiar `dist/`.
 
-**ID del plugin.** El manifest usa `abide-design-system-linter` para desarrollo. Antes de publicar, usa el ID que asigna Figma: `FIGMA_PLUGIN_ID=<id> pnpm build`. Ojo: `clientStorage` y `pluginData` dependen del ID, así que lo guardado con el ID de desarrollo no se ve con el definitivo (los inventarios se pueden exportar e importar como JSON).
+**ID del plugin.** Mientras no se publique, el manifest usa `abide-design-system-linter` (el build lo avisa). El ID definitivo va en `package.json` → `figma.pluginId` (o `FIGMA_PLUGIN_ID=<id> pnpm build`). Ojo: Figma guarda los datos de cada plugin según su ID (`clientStorage` y `pluginData`), así que lo guardado con el ID de desarrollo (catálogo, sistema activo, ignorados, configuración de reglas) no se ve con el definitivo. Exporta los inventarios como JSON antes de cambiarlo.
+
+## Publicar en Figma Community
+
+Antes: verificación en dos pasos activada en tu cuenta de Figma (no hace falta si entras con SSO), y permiso de quien corresponda si el plugin es trabajo de tu empresa. La revisión de Figma tarda de 5 a 10 días hábiles.
+
+1. `pnpm build` y prueba el plugin en Figma (Diseño y Dev Mode).
+2. En Figma de escritorio: **Explorar Community → Publicar → Plugins**, elige *Abide – Design System Linter* y **Siguiente**.
+3. Si aparece *Invalid ID in manifest.json*: **Generate ID**, copia el ID a `package.json` → `figma.pluginId`, `pnpm build` y vuelve al paso 2.
+4. Completa la ficha con lo que hay en [`docs/community-listing.md`](docs/community-listing.md): nombre, tagline, descripción, etiquetas y contacto de soporte. Icono: `assets/brand/abide-icon-128.png`; portada: `assets/community/cover-es.png` o `cover-en.png` (1920×1080).
+5. Elige con qué perfil publicar (el tuyo o el de la organización), gratis, y envía a revisión.
+
+**Nuevas versiones:** sube `version` en `package.json`, `pnpm build`, y en **Plugins → Desarrollo → Administrar plugins en desarrollo** usa **Publicar nueva versión** en Abide. El ID no cambia.
 
 ## Desarrollo
 
@@ -204,14 +216,16 @@ test/               vitest (incluye una prueba de integración del sandbox con u
 
 ### Agregar un idioma
 
-La interfaz arranca en **español** (`DEFAULT_LOCALE` en `src/ui/i18n/index.ts`); si alguien elige EN en el encabezado, se recuerda para esa persona.
+La interfaz arranca en el idioma de Figma (el que reporta la ventana del plugin: el de la app o el navegador): español si es español, inglés en cualquier otro caso (`detectLocale` en `src/ui/i18n/index.ts`). Si alguien elige ES o EN en el encabezado, se recuerda para esa persona.
 
 Crea `src/ui/i18n/locales/<código>.json` con las mismas claves, regístralo en `src/ui/i18n/index.ts` y agrega el código al tipo `Locale` de `src/shared/messages.ts`. Un test comprueba que todos los idiomas tengan las mismas claves.
 
 ## Decisiones técnicas
 
 - **Vite en vez de Astro para la UI.** Una isla `client:only="react"` de Astro genera `<astro-island component-url="/_astro/…js">` con `import()` dinámico y varias entradas de Rollup; `vite-plugin-singlefile` no puede incrustarlas (`multiple inputs are not supported`) y no hay integración mantenida que lo resuelva. Se acordó Vite + React + Tailwind.
-- **Tailwind 4** con `@tailwindcss/vite`. Los colores se definen con `@theme inline` sobre las variables `--figma-color-*` que Figma inyecta con `themeColors: true`, así la UI sigue el tema claro/oscuro de Figma.
+- **Tailwind 4** con `@tailwindcss/vite`. Paleta propia ("panel sobrio", `src/ui/styles.css`): grafito en oscuro y su equivalente claro, según la clase `figma-dark`/`figma-light` que Figma pone con `themeColors: true`, así la UI sigue el tema de Figma. El color se reserva para lo que informa: sugerencias (verde = mismo valor, azul = más cercana), severidad (punto = error, aro = aviso), muestras de color y la gráfica de cumplimiento (amarillo tostado). `pnpm dev:ui` acepta `?theme=dark`.
+- **Fuentes IBM Plex Sans y Mono incluidas** (`@fontsource`, solo el subconjunto latino en woff2): el plugin no tiene acceso a red, así que no puede cargar Google Fonts. Suman unos 100 kB a `ui.html`.
+- **Icono:** fuente en `assets/brand/abide-icon.svg` (de ahí sale el PNG de 128 px para Community). En la UI se dibuja en código (`AppIcon`, 32 px en el encabezado) y se invierte con el tema.
 - **TypeScript 7**: el sandbox usa solo `types: ["@figma/plugin-typings"]` (con TS 7 la configuración con `typeRoots` de la plantilla oficial falla).
 - **Sin red**: `networkAccess.allowedDomains: ["none"]`; no hay servicios externos.
 - **Solo APIs async** (`documentAccess: "dynamic-page"`).

@@ -5,7 +5,7 @@ import type { Inventory } from '../../shared/inventory/schema';
 import type { Locale } from '../../shared/messages';
 import { isIgnorable, type Category, type RuleId, type Severity } from '../../shared/rules';
 import { bridge, BridgeError } from '../bridge';
-import { DEFAULT_LOCALE, hasKey, translate, type Params } from '../i18n';
+import { detectLocale, hasKey, translate, type Params } from '../i18n';
 import { copyText, downloadFile, downloadText, slug } from '../lib/files';
 import { reportJson, reportName, reportText, type ReportInput } from '../lib/report';
 import { reportPdf } from '../lib/report-pdf';
@@ -109,7 +109,7 @@ export async function init(): Promise<void> {
     fallback(bridge.request('catalog/list'), []),
     fallback(bridge.request('profile/get'), null),
   ]);
-  const locale = prefs.locale ?? DEFAULT_LOCALE;
+  const locale = prefs.locale ?? detectLocale();
   document.documentElement.lang = locale;
   setState({
     ready: true,

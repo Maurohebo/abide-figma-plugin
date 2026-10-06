@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Abide</title>
+  <rect width="128" height="128" rx="30" fill="#141619"/>
+  <path transform="translate(24 24) scale(0.8)" d="M9 58L27 83L47 13L88 88" fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linejoin="miter" stroke-miterlimit="1.6"/>
+</svg>

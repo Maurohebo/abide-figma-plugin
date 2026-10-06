@@ -7,14 +7,17 @@ export const DIST = resolve(ROOT, 'dist');
 const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
 export const VERSION = pkg.version;
 
+/** Placeholder until Figma assigns the real ID (Publish → "Generate ID"). */
+export const PLACEHOLDER_ID = 'abide-design-system-linter';
+
 /**
- * Figma manifest. `id` must be the one Figma assigns when the plugin is
- * published (Plugins → Manage plugins); set FIGMA_PLUGIN_ID to override.
+ * Figma manifest. `id` must be the one Figma assigns when the plugin is first
+ * published: put it in package.json → figma.pluginId (FIGMA_PLUGIN_ID overrides).
  * https://developers.figma.com/docs/plugins/manifest/
  */
 export const manifest = {
   name: 'Abide – Design System Linter',
-  id: process.env.FIGMA_PLUGIN_ID ?? 'abide-design-system-linter',
+  id: process.env.FIGMA_PLUGIN_ID || pkg.figma?.pluginId || PLACEHOLDER_ID,
   api: '1.0.0',
   main: 'code.js',
   ui: 'ui.html',

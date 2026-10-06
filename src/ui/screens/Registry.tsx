@@ -1,6 +1,6 @@
 import type { InvComponent, Layer } from '../../shared/inventory/schema';
 import { profileChanges, RulesEditor } from '../components/RulesEditor';
-import { Badge, Button, Notice, ProgressBar, Section, TextField } from '../components/ui';
+import { Badge, Button, cx, FIELD, Notice, ProgressBar, Section, TextField } from '../components/ui';
 import { useT } from '../i18n/use-t';
 import { activateSystem, exportRegistry, saveRegistry, scanRegistry, setRegistryProfile } from '../state/actions';
 import { updateRegistry, useStore } from '../state/store';
@@ -153,7 +153,7 @@ function Result() {
                 </span>
                 <span className="text-fg-secondary">{c.modes.length > 1 ? c.modes.map((m) => m.name).join(' / ') : null}</span>
                 <select
-                  className="h-6 rounded border border-line bg-surface px-1"
+                  className={cx('h-6 px-1', FIELD)}
                   value={registry.layers[c.key] ?? c.layer}
                   onChange={(e) => updateRegistry((r) => ({ layers: { ...r.layers, [c.key]: e.target.value as Layer } }))}
                 >
@@ -173,7 +173,7 @@ function Result() {
 
       <SystemRulesSection />
 
-      <div className="flex flex-wrap gap-2 px-4 py-3">
+      <div className="flex flex-wrap gap-2 px-3.5 py-3">
         <Button variant="primary" disabled={registry.status === 'saving'} onClick={() => void saveRegistry()}>
           {t('registry.save')}
         </Button>

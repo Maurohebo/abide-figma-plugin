@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { InventorySummary } from '../../shared/inventory/schema';
-import { Badge, Button, Notice, ProgressBar, Section } from '../components/ui';
+import { Badge, Button, cx, FIELD, Notice, ProgressBar, Section } from '../components/ui';
 import { useT } from '../i18n/use-t';
 import {
   activateSystem,
@@ -77,7 +77,7 @@ function ReferenceModesSection() {
                 {c.name}
               </span>
               <select
-                className="h-6 max-w-[55%] rounded border border-line bg-surface px-1"
+                className={cx('h-6 max-w-[55%] px-1', FIELD)}
                 value={active.referenceModes[c.key] ?? ''}
                 onChange={(e) => void setReferenceMode(c.key, e.target.value || null)}
               >
@@ -130,7 +130,7 @@ function CatalogSection() {
         {catalog.map((s) => {
           const inUse = active?.summary.id === s.id;
           return (
-            <li key={s.id} className="flex flex-col gap-1 rounded-md border border-line p-2">
+            <li key={s.id} className="flex flex-col gap-1 rounded border border-line bg-surface-secondary p-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-medium">{s.name}</span>
                 <Badge>{t('common.rev', { revision: s.revision })}</Badge>
@@ -197,7 +197,7 @@ function LibrariesSection() {
           const registered = catalog.some((s) => s.collectionKeys.some((k) => keys.includes(k)));
           const busy = importing?.libraryName === lib.libraryName;
           return (
-            <li key={lib.libraryName} className="flex flex-col gap-1 rounded-md border border-line p-2">
+            <li key={lib.libraryName} className="flex flex-col gap-1 rounded border border-line bg-surface-secondary p-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-medium">{lib.libraryName}</span>
                 <span className="text-fg-secondary">{t('counts.collections', { count: lib.collections.length })}</span>

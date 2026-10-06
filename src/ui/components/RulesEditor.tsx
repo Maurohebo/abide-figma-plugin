@@ -8,7 +8,7 @@ import {
 } from '../../shared/config';
 import { CATEGORIES, RULE_IDS, RULES, type RuleId, type Severity } from '../../shared/rules';
 import { useT } from '../i18n/use-t';
-import { Badge, Button } from './ui';
+import { Badge, Button, cx, FIELD } from './ui';
 
 const THRESHOLD_KEYS: (keyof Thresholds)[] = ['spacing', 'radius', 'stroke', 'color', 'typography'];
 
@@ -61,7 +61,7 @@ function ThresholdField({
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-        className="h-6 w-16 rounded border border-line bg-surface px-1.5 text-right outline-none focus:border-line-selected disabled:opacity-50"
+        className={cx('h-6 w-16 px-1.5 text-right font-mono', FIELD)}
       />
     </label>
   );
@@ -122,14 +122,14 @@ export function RulesEditor({ base, value, onChange, readOnly }: RulesEditorProp
                       {t(`rule.${id}`)}
                     </span>
                   </label>
-                  {changed && <Badge tone="brand">{t('rules.source.changed')}</Badge>}
+                  {changed && <Badge tone="info">{t('rules.source.changed')}</Badge>}
                   {fromSystem && <Badge>{t('rules.source.system')}</Badge>}
                   <select
                     aria-label={t('rules.severity')}
                     disabled={readOnly || !rule.enabled}
                     value={rule.severity}
                     onChange={(e) => setRule(id, { severity: e.target.value as Severity })}
-                    className="h-6 rounded border border-line bg-surface px-1 disabled:opacity-50"
+                    className={cx('h-6 px-1', FIELD)}
                   >
                     <option value="error">{t('rules.severity.error')}</option>
                     <option value="warning">{t('rules.severity.warning')}</option>

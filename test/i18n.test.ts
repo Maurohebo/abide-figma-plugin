@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '../src/ui/i18n/locales/en.json';
 import es from '../src/ui/i18n/locales/es.json';
+import { detectLocale } from '../src/ui/i18n';
 
 const UI_DIR = resolve(import.meta.dirname, '../src');
 
@@ -28,5 +29,12 @@ describe('translations', () => {
       for (const [, key] of text.matchAll(/\bkey:\s*'([a-z]+\.[^'$]+)'/g)) used.add(key!);
     }
     expect([...used].filter((k) => !keys.has(k))).toEqual([]);
+  });
+
+  it('starts in the language of Figma: the first supported one, else English', () => {
+    expect(detectLocale(['es-CO', 'en-US'])).toBe('es');
+    expect(detectLocale(['en-GB'])).toBe('en');
+    expect(detectLocale(['pt-BR', 'es'])).toBe('es');
+    expect(detectLocale(['ja-JP'])).toBe('en');
   });
 });

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "Abide – Design System Linter: Figma plugin that audits files against a registered design system.",
+  "figma": {
+    "pluginId": "1689180682622566089"
+  },
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "engines": {
@@ -18,6 +21,8 @@
     "typecheck": "tsc -p tsconfig.sandbox.json && tsc -p tsconfig.ui.json && tsc -p tsconfig.node.json"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
     "@tanstack/react-virtual": "^3.14.13",
     "fflate": "^0.8.3",
     "react": "19.3.0",

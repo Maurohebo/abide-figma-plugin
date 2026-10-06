@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { Finding } from '../../shared/findings';
 import { useT } from '../i18n/use-t';
 import { cancelInstanceRequest, replaceDetached, requestInstance } from '../state/actions';
-import { Button } from './ui';
+import { Button, cx, FIELD } from './ui';
 
 const stop = (e: MouseEvent | KeyboardEvent) => e.stopPropagation();
 
@@ -24,7 +24,7 @@ export function DetachedActions({ finding, busy, onIgnore }: { finding: Finding;
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder={t('detached.notePlaceholder')}
-          className="w-full resize-y rounded-md border border-line bg-surface px-2 py-1.5 text-fg outline-none focus:border-line-selected"
+          className={cx('w-full resize-y px-2 py-1.5', FIELD)}
         />
         <span className="flex justify-end gap-1">
           <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
@@ -49,7 +49,7 @@ export function DetachedActions({ finding, busy, onIgnore }: { finding: Finding;
   return (
     <span className="flex w-full flex-col gap-1.5">
       {finding.request && (
-        <span className="rounded-md bg-surface-secondary px-2 py-1 text-fg-secondary [overflow-wrap:anywhere]">
+        <span className="rounded bg-surface-secondary px-2 py-1 text-fg-secondary [overflow-wrap:anywhere]">
           {finding.request.note || t('detached.noNote')}
         </span>
       )}
