@@ -4,6 +4,7 @@ import { ProgressBar } from './components/ui';
 import { useT } from './i18n/use-t';
 import { AuditScreen } from './screens/Audit';
 import { RegistryScreen } from './screens/Registry';
+import { RulesScreen } from './screens/Rules';
 import { SystemsScreen } from './screens/Systems';
 import { useStore } from './state/store';
 
@@ -26,6 +27,7 @@ export function App() {
       <Header />
       <main className="min-h-0 flex-1">
         {tab === 'audit' && <AuditScreen />}
+        {tab === 'rules' && <RulesScreen />}
         {tab === 'systems' && <SystemsScreen />}
         {tab === 'registry' && <RegistryScreen />}
       </main>

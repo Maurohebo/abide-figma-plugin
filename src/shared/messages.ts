@@ -1,3 +1,4 @@
+import type { Profile } from './config';
 import type { AuditNotice, AuditScope, AuditSummary, Finding, MessageRef, PropertyRef } from './findings';
 import type { Inventory, InventorySummary } from './inventory/schema';
 import type { RuleId } from './rules';
@@ -71,6 +72,12 @@ export interface ActiveSystem {
   newerRevisionInCatalog?: number;
 }
 
+/** Rule settings in effect: the active system's profile and this file's adjustments. */
+export interface ProfileState {
+  system: Profile | null;
+  document: Profile | null;
+}
+
 /** Bind a suggested variable (or text style) to the property a finding points at. */
 export interface FixRequest {
   findingId: string;
@@ -98,6 +105,9 @@ export interface Requests {
   'system/get-active': { req: void; res: ActiveSystem | null };
   'system/set-active': { req: { id: string | null }; res: ActiveSystem | null };
   'system/set-reference-mode': { req: { collectionKey: string; modeId: string | null }; res: ActiveSystem | null };
+  'profile/get': { req: void; res: ProfileState };
+  /** Replaces this file's profile (null clears it). */
+  'profile/set': { req: { profile: Profile | null }; res: ProfileState };
   'audit/start': { req: { scope: AuditScope }; res: AuditSummary };
   'audit/cancel': { req: void; res: void };
   'node/focus': { req: { nodeId: string }; res: { found: boolean } };

@@ -1,4 +1,6 @@
 import { complianceScore } from '../../core/score';
+import { compactProfile, findingSeverity, resolveProfile, type Profile } from '../../shared/config';
+import { RULE_IDS } from '../../shared/rules';
 import type { AuditSummary, CountBySeverity, Finding } from '../../shared/findings';
 import { summarizeInventory, type Inventory } from '../../shared/inventory/schema';
 import type {
@@ -40,6 +42,7 @@ export function createMockBridge(): Bridge {
   const readOnly = params.has('dev');
 
   let referenceModes: Record<string, string> = {};
+  let documentProfile: Profile | null = null;
   let lastFindings: Finding[] = [];
   const describe = (inv: Inventory | null): ActiveSystem | null =>
     inv
@@ -115,23 +118,38 @@ export function createMockBridge(): Bridge {
       else delete referenceModes[collectionKey];
       return describe(active);
     },
+    'profile/get': async () => ({ system: active?.profile ?? null, document: documentProfile }),
+    'profile/set': async ({ profile }) => {
+      if (readOnly) throw new BridgeError('profile/read-only', 'Dev Mode');
+      documentProfile = compactProfile(profile);
+      return { system: active?.profile ?? null, document: documentProfile };
+    },
     'audit/start': async ({ scope }) => {
       cancelled = false;
       const started = Date.now();
       const total = Number(params.get('findings') ?? 640);
+      const profile = resolveProfile(active?.profile, documentProfile);
+      const disabled = RULE_IDS.filter((id) => !profile.rules[id].enabled);
       emit({
         type: 'audit/notices',
-        notices: active
-          ? [{ code: 'rules-skipped', level: 'info', params: { rules: 't:rule.effects/raw,rule.tokens/primitive-direct' } }]
-          : [{ code: 'no-inventory', level: 'warning' }],
+        notices: [
+          ...(active
+            ? [{ code: 'rules-skipped' as const, level: 'info' as const, params: { rules: 't:rule.effects/raw,rule.tokens/primitive-direct' } }]
+            : [{ code: 'no-inventory' as const, level: 'warning' as const }]),
+          ...(disabled.length > 0
+            ? [{ code: 'rules-disabled' as const, level: 'info' as const, params: { rules: `t:${disabled.map((r) => `rule.${r}`).join(',')}` } }]
+            : []),
+        ],
       });
-      const findings = demoFindings(total);
+      const findings = demoFindings(total)
+        .filter((f) => profile.rules[f.ruleId].enabled)
+        .map((f) => ({ ...f, severity: findingSeverity(f.ruleId, profile.rules[f.ruleId], f.severity) }));
       lastFindings = findings;
       const batches = 20;
       let sent = 0;
       for (let b = 0; b < batches && !cancelled; b++) {
         await sleep(60);
-        const slice = findings.slice(Math.floor((b * total) / batches), Math.floor(((b + 1) * total) / batches));
+        const slice = findings.slice(Math.floor((b * findings.length) / batches), Math.floor(((b + 1) * findings.length) / batches));
         sent += slice.length;
         emit({ type: 'audit/findings', findings: slice });
         emit({ type: 'progress', task: 'audit', done: Math.round(((b + 1) / batches) * 1000), total: 1000, detail: String((b + 1) * 150) });
@@ -155,6 +173,7 @@ export function createMockBridge(): Bridge {
         cancelled,
         rulesRun: [...new Set(sample.map((f) => f.ruleId))],
         rulesSkipped: [],
+        rulesDisabled: disabled,
       };
       return summary;
     },

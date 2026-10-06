@@ -131,6 +131,20 @@ En la auditoría, fuera de instancias:
 
 Un marco llamado "Logo" que contiene la instancia correcta no se reporta. **Reemplazar por logo** pone la instancia elegida (el logo identificado o el más parecido por nombre y proporción, con un selector para cambiarlo) en el mismo lugar y orden, escalada para caber en la misma caja y centrada, y borra la copia. Un ⌘Z lo deshace. No detecta logos rotados, aplanados (*flatten*) ni escritos como texto. Los inventarios registrados antes de esta versión detectan logos solo por nombre: conviene volver a registrar el sistema.
 
+### Configurar reglas (perfiles)
+
+La pestaña **Reglas** activa o desactiva cada regla, cambia su severidad (error o aviso) y ajusta las tolerancias de "más cercana". La configuración tiene tres capas, cada una solo con lo que cambia:
+
+1. **Por defecto** del plugin.
+2. **Perfil del sistema**: se define en **Registro → Reglas del sistema** y se guarda en el inventario, así que viaja con el JSON exportado y llega a todos los archivos que usen el sistema.
+3. **Archivo**: lo que se cambia en la pestaña Reglas se guarda en el archivo auditado (`pluginData`, clave `config:profile:v1`), para todo el equipo. Cada regla ajustada muestra "Ajustada" y ↺ para volver al valor heredado; las que vienen del sistema muestran "Sistema".
+
+Si una regla de error se baja a **aviso**, todos sus hallazgos son avisos (y se pueden ignorar). Si se sube a **error**, sus excepciones siguen siendo avisos (por ejemplo, una instancia solicitada o un componente de otra library). Las reglas desactivadas no se ejecutan y se listan en el resumen. Tras cambiar la configuración, la auditoría anterior se marca como desactualizada. En Dev Mode solo se puede ver.
+
+### Reporte
+
+En el resumen, **Reporte: PDF · Texto · JSON · Copiar** exporta la última auditoría completa (sin importar los filtros de la lista). El **PDF** (A4) tiene encabezado, tarjetas de puntaje, hallazgos agrupados por regla con su severidad, muestra de color y sugerencia, y número de página; lo genera el propio plugin (`src/ui/lib/pdf.ts`, sin librerías ni red) con Helvetica, así que muestra alfabetos latinos (los emoji de los nombres de capa se omiten y otros alfabetos salen como "?"). Para no hacerse inmanejable incluye hasta 1.500 hallazgos; el JSON siempre los tiene todos. El texto está en el idioma de la interfaz y sirve para Slack, correo o un ticket: encabezado, puntaje, avisos, hallazgos por regla con su sugerencia, instancias solicitadas al equipo del sistema con su nota, e ignorados aparte. El JSON (`format: "abide-report"`) incluye cada hallazgo con su mensaje ya traducido (`text`), para procesarlo con otras herramientas.
+
 ### Qué revisó cada regla
 
 Debajo del resumen, **Reglas ejecutadas** muestra para cada regla cuántas propiedades revisó y cuántos hallazgos dio, y qué reglas no se ejecutaron (por falta de datos en el inventario). Sirve para distinguir "no hay problemas" de "no había nada que revisar".
@@ -189,6 +203,8 @@ test/               vitest (incluye una prueba de integración del sandbox con u
 3. Agrega sus textos (`rule.<id>`, `finding.<id>.*`) en todos los `locales/*.json`.
 
 ### Agregar un idioma
+
+La interfaz arranca en **español** (`DEFAULT_LOCALE` en `src/ui/i18n/index.ts`); si alguien elige EN en el encabezado, se recuerda para esa persona.
 
 Crea `src/ui/i18n/locales/<código>.json` con las mismas claves, regístralo en `src/ui/i18n/index.ts` y agrega el código al tipo `Locale` de `src/shared/messages.ts`. Un test comprueba que todos los idiomas tengan las mismas claves.
 

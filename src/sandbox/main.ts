@@ -12,6 +12,7 @@ import { scanRegistry } from './registry/scan';
 import { deleteFromCatalog, getFromCatalog, listCatalog, saveToCatalog } from './storage/catalog';
 import { setIgnored } from './storage/ignores';
 import { getPrefs, setPrefs } from './storage/prefs';
+import { getProfiles, setDocumentProfile } from './storage/profile';
 import { getActiveInventory, getActiveSystem, getReferenceModes, setActiveSystem, setReferenceMode } from './system';
 
 figma.skipInvisibleInstanceChildren = true;
@@ -34,6 +35,9 @@ handle('library/import', ({ libraryName, collectionKeys }) => importLibrary(libr
 handle('system/get-active', getActiveSystem);
 handle('system/set-active', ({ id }) => setActiveSystem(id));
 handle('system/set-reference-mode', ({ collectionKey, modeId }) => setReferenceMode(collectionKey, modeId));
+
+handle('profile/get', getProfiles);
+handle('profile/set', ({ profile }) => setDocumentProfile(profile));
 
 handle('audit/start', async ({ scope }) => {
   const [inventory, system] = await Promise.all([getActiveInventory(), getActiveSystem()]);

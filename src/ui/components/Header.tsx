@@ -4,7 +4,7 @@ import { setLocale, setTab } from '../state/actions';
 import { useStore, type Tab } from '../state/store';
 import { Badge, cx } from './ui';
 
-const TABS: Tab[] = ['audit', 'systems', 'registry'];
+const TABS: Tab[] = ['audit', 'rules', 'systems', 'registry'];
 
 export function Header() {
   const t = useT();

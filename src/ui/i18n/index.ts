@@ -13,10 +13,8 @@ export const LOCALES: Locale[] = ['es', 'en'];
 
 export type Params = Record<string, string | number | undefined>;
 
-export function detectLocale(): Locale {
-  const lang = (navigator.language || 'en').toLowerCase();
-  return (LOCALES.find((l) => lang.startsWith(l)) ?? 'en') as Locale;
-}
+/** Language until the user picks one (their choice is remembered in prefs). */
+export const DEFAULT_LOCALE: Locale = 'es';
 
 /**
  * Looks up `key` (falling back to English, then to the key itself) and fills

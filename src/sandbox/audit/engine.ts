@@ -1,7 +1,7 @@
 import { buildInventoryIndex, type InventoryIndex } from '../../core/inventory-index';
 import { VISUAL_OVERRIDE_FIELDS } from '../../core/overrides';
 import { complianceScore } from '../../core/score';
-import { DEFAULT_THRESHOLDS, type AuditSettings } from '../../shared/config';
+import { findingSeverity, resolveProfile, type AuditSettings, type EffectiveProfile } from '../../shared/config';
 import type { AuditNotice, AuditScope, AuditSummary, Finding, NodeRef } from '../../shared/findings';
 import type { Inventory } from '../../shared/inventory/schema';
 import type { LibraryStatus } from '../../shared/messages';
@@ -10,6 +10,7 @@ import { emit, progressReporter } from '../bridge';
 import { AbideError } from '../errors';
 import { Slicer } from '../scheduler';
 import { readIgnores, type Ignores } from '../storage/ignores';
+import { readDocumentProfile } from '../storage/profile';
 import { differs, referenceNode } from './reference';
 import { AuditResolver } from './resolver';
 import { ALL_RULES } from './rules';
@@ -37,8 +38,10 @@ interface Frame {
 /** Everything shared by the checks of one audit (or one re-check). */
 interface Session {
   index: InventoryIndex | null;
+  profile: EffectiveProfile;
   rules: Rule[];
   skipped: RuleId[];
+  disabled: RuleId[];
   resolver: AuditResolver;
   memo: Map<string, unknown>;
   settings: AuditSettings;
@@ -102,11 +105,20 @@ function pageOf(node: BaseNode): PageNode | null {
   return p as PageNode | null;
 }
 
-function rulesFor(index: InventoryIndex | null, only?: RuleId[]): { run: Rule[]; skipped: RuleId[] } {
+function rulesFor(
+  index: InventoryIndex | null,
+  profile: EffectiveProfile,
+  only?: RuleId[],
+): { run: Rule[]; skipped: RuleId[]; disabled: RuleId[] } {
   const run: Rule[] = [];
   const skipped: RuleId[] = [];
+  const disabled: RuleId[] = [];
   for (const rule of ALL_RULES) {
     if (only && !only.includes(rule.meta.id)) continue;
+    if (!profile.rules[rule.meta.id].enabled) {
+      disabled.push(rule.meta.id);
+      continue;
+    }
     const ok = rule.meta.needs.every((need) => {
       if (!index) return false;
       if (need === 'layers') return index.hasLayers;
@@ -115,7 +127,7 @@ function rulesFor(index: InventoryIndex | null, only?: RuleId[]): { run: Rule[];
     if (ok) run.push(rule);
     else skipped.push(rule.meta.id);
   }
-  return { run, skipped };
+  return { run, skipped, disabled };
 }
 
 async function enabledLibraries(): Promise<Map<string, string> | null> {
@@ -129,14 +141,17 @@ async function enabledLibraries(): Promise<Map<string, string> | null> {
 
 async function createSession(inventory: Inventory | null, referenceModes: Record<string, string>, only?: RuleId[]): Promise<Session> {
   const index = inventory ? buildInventoryIndex(inventory) : null;
-  const { run, skipped } = rulesFor(index, only);
+  const profile = resolveProfile(inventory?.profile, readDocumentProfile());
+  const { run, skipped, disabled } = rulesFor(index, profile, only);
   return {
     index,
+    profile,
     rules: run,
     skipped,
+    disabled,
     resolver: new AuditResolver(),
     memo: new Map(),
-    settings: { thresholds: { ...DEFAULT_THRESHOLDS, ...inventory?.profile?.thresholds }, referenceModes },
+    settings: { thresholds: profile.thresholds, referenceModes },
     libraries: await enabledLibraries(),
     ignores: readIgnores(),
   };
@@ -189,7 +204,7 @@ async function checkNode(session: Session, frame: Frame, page: PageNode): Promis
     const out = await rule.check(node, ctx);
     if (out.checked > 0) checked.push({ rule, count: out.checked });
     for (const draft of out.findings) {
-      const severity = draft.severity ?? rule.meta.defaultSeverity;
+      const severity = findingSeverity(rule.meta.id, session.profile.rules[rule.meta.id], draft.severity);
       // Only warnings (and a few deliberate exceptions, see IGNORABLE_ERRORS) can be ignored.
       const ignored = isIgnorable(rule.meta.id, severity) && (session.ignores.get(node.id)?.has(rule.meta.id) ?? false);
       findings.push({
@@ -270,6 +285,9 @@ async function audit(opts: AuditOptions, run: { cancelled: boolean }): Promise<A
   if (session.skipped.length > 0) {
     notices.push({ code: 'rules-skipped', level: 'info', params: { rules: `t:${session.skipped.map((r) => `rule.${r}`).join(',')}` } });
   }
+  if (session.disabled.length > 0) {
+    notices.push({ code: 'rules-disabled', level: 'info', params: { rules: `t:${session.disabled.map((r) => `rule.${r}`).join(',')}` } });
+  }
 
   const summary: AuditSummary = {
     scope: opts.scope,
@@ -287,6 +305,7 @@ async function audit(opts: AuditOptions, run: { cancelled: boolean }): Promise<A
     cancelled: false,
     rulesRun: session.rules.map((r) => r.meta.id),
     rulesSkipped: session.skipped,
+    rulesDisabled: session.disabled,
   };
 
   // Units of work: [page, roots] pairs. Pages other than the current one load lazily.

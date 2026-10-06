@@ -7,6 +7,8 @@ import { useT } from '../i18n/use-t';
 import {
   cancelAudit,
   clearFilters,
+  copyReport,
+  exportReport,
   setAuditScope,
   setCollapsed,
   setSeverityFilter,
@@ -48,10 +50,12 @@ function Summary() {
   const fixed = useStore((s) => s.audit.fixed);
   const showIgnored = useStore((s) => s.audit.showIgnored);
   const categoryFilter = useStore((s) => s.audit.categoryFilter);
+  const stale = useStore((s) => s.audit.stale);
   if (!summary) return null;
   return (
     <div className="flex flex-col gap-2 px-4 pb-2">
       {summary.cancelled && <Notice tone="warning">{t('audit.cancelled')}</Notice>}
+      {stale && <Notice tone="warning">{t('audit.stale')}</Notice>}
       {fixed > 0 && <Notice>{t('fix.rerun', { count: fixed })}</Notice>}
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-md bg-surface-secondary p-2">
@@ -114,8 +118,29 @@ function Summary() {
               <span className="shrink-0">{t('audit.rules.skipped')}</span>
             </li>
           ))}
+          {(summary.rulesDisabled ?? []).map((id) => (
+            <li key={id} className="flex justify-between gap-3 text-fg-tertiary">
+              <span className="[overflow-wrap:anywhere]">{t(`rule.${id}`)}</span>
+              <span className="shrink-0">{t('audit.rules.disabled')}</span>
+            </li>
+          ))}
         </ul>
       </details>
+      <div className="flex flex-wrap items-center gap-1 text-fg-secondary">
+        <span className="mr-1">{t('report.label')}</span>
+        <Button size="sm" variant="secondary" onClick={() => exportReport('pdf')}>
+          {t('report.pdf')}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => exportReport('text')}>
+          {t('report.text')}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => exportReport('json')}>
+          {t('report.json')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => void copyReport()}>
+          {t('report.copy')}
+        </Button>
+      </div>
       {summary.ignored > 0 && (
         <div className="flex items-center gap-2 text-fg-secondary">
           <span>{t('audit.ignored', { count: summary.ignored })}</span>

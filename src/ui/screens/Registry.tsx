@@ -1,7 +1,8 @@
 import type { InvComponent, Layer } from '../../shared/inventory/schema';
+import { profileChanges, RulesEditor } from '../components/RulesEditor';
 import { Badge, Button, Notice, ProgressBar, Section, TextField } from '../components/ui';
 import { useT } from '../i18n/use-t';
-import { activateSystem, exportRegistry, saveRegistry, scanRegistry } from '../state/actions';
+import { activateSystem, exportRegistry, saveRegistry, scanRegistry, setRegistryProfile } from '../state/actions';
 import { updateRegistry, useStore } from '../state/store';
 
 const LAYERS: Layer[] = ['primitive', 'semantic', 'unknown'];
@@ -66,6 +67,25 @@ function LogosSection() {
           ))}
         </ul>
       )}
+    </Section>
+  );
+}
+
+/** Default rule settings for files using this system; saved in the inventory. */
+function SystemRulesSection() {
+  const t = useT();
+  const profile = useStore((s) => s.registry.profile);
+  const changes = profileChanges(profile);
+  return (
+    <Section title={t('registry.profile.title')} hint={t('registry.profile.hint')}>
+      <details>
+        <summary className="cursor-pointer select-none text-fg-brand">
+          {changes > 0 ? t('registry.profile.configureChanged', { count: changes }) : t('registry.profile.configure')}
+        </summary>
+        <div className="mt-2">
+          <RulesEditor base={null} value={profile} onChange={setRegistryProfile} />
+        </div>
+      </details>
     </Section>
   );
 }
@@ -150,6 +170,8 @@ function Result() {
       )}
 
       <LogosSection />
+
+      <SystemRulesSection />
 
       <div className="flex flex-wrap gap-2 px-4 py-3">
         <Button variant="primary" disabled={registry.status === 'saving'} onClick={() => void saveRegistry()}>

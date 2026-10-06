@@ -1,6 +1,11 @@
 /** Triggers a download of `text` as a file from the plugin iframe. */
 export function downloadText(filename: string, text: string, type = 'application/json'): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  downloadFile(filename, text, type);
+}
+
+/** Triggers a download of text or bytes as a file from the plugin iframe. */
+export function downloadFile(filename: string, data: string | Uint8Array<ArrayBuffer>, type: string): void {
+  const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;

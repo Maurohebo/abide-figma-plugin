@@ -84,6 +84,7 @@ export type NoticeCode =
   | 'inventory-partial'
   | 'library-not-enabled'
   | 'rules-skipped'
+  | 'rules-disabled'
   | 'empty-selection'
   | 'findings-capped'
   | 'no-effect-styles'
@@ -121,5 +122,8 @@ export interface AuditSummary {
   durationMs: number;
   cancelled: boolean;
   rulesRun: RuleId[];
+  /** Not run: the inventory lacks what they need. */
   rulesSkipped: RuleId[];
+  /** Not run: turned off in the profile. */
+  rulesDisabled: RuleId[];
 }

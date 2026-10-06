@@ -2,9 +2,10 @@ import { useSyncExternalStore } from 'react';
 import type { AuditNotice, AuditScope, AuditSummary, Finding } from '../../shared/findings';
 import type { Category, RuleId, Severity } from '../../shared/rules';
 import type { InventorySummary, Layer } from '../../shared/inventory/schema';
-import type { ActiveSystem, EnvInfo, LibraryInfo, Locale, RegistryScanResult } from '../../shared/messages';
+import type { Profile } from '../../shared/config';
+import type { ActiveSystem, EnvInfo, LibraryInfo, Locale, ProfileState, RegistryScanResult } from '../../shared/messages';
 
-export type Tab = 'audit' | 'systems' | 'registry';
+export type Tab = 'audit' | 'rules' | 'systems' | 'registry';
 
 export interface Progress {
   done: number;
@@ -29,6 +30,8 @@ export interface AuditState {
   categoryFilter: Category | null;
   /** Rule groups folded in the list. */
   collapsed: RuleId[];
+  /** The rule settings changed after this run: results may not match them. */
+  stale: boolean;
 }
 
 export interface RegistryState {
@@ -41,6 +44,8 @@ export interface RegistryState {
   layers: Record<string, Layer>;
   /** Logo families (component set key, or component key) the user marked as not logos. */
   logosExcluded: Record<string, boolean>;
+  /** The system's rule settings, saved with the inventory. */
+  profile: Profile | null;
   savedId: string | null;
 }
 
@@ -60,6 +65,8 @@ export interface AppState {
   libraryImport: { libraryName: string; progress: Progress | null } | null;
   selection: { count: number; pageName: string };
   audit: AuditState;
+  /** Rule settings of this file and its system; null until loaded. */
+  profiles: ProfileState | null;
   registry: RegistryState;
   toast: Toast | null;
 }
@@ -73,6 +80,7 @@ export const initialRegistry: RegistryState = {
   includeUnpublished: false,
   layers: {},
   logosExcluded: {},
+  profile: null,
   savedId: null,
 };
 
@@ -99,7 +107,9 @@ let state: AppState = {
     severityFilter: 'all',
     categoryFilter: null,
     collapsed: [],
+    stale: false,
   },
+  profiles: null,
   registry: initialRegistry,
   toast: null,
 };

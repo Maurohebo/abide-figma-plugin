@@ -1,11 +1,14 @@
+import { compactProfile, type Profile } from '../../shared/config';
 import { InventoryFormatError, parseInventory } from '../../shared/inventory/migrate';
 import type { AuditScope, Finding } from '../../shared/findings';
 import type { Inventory } from '../../shared/inventory/schema';
 import type { Locale } from '../../shared/messages';
 import { isIgnorable, type Category, type RuleId, type Severity } from '../../shared/rules';
 import { bridge, BridgeError } from '../bridge';
-import { detectLocale, hasKey, translate, type Params } from '../i18n';
-import { copyText, downloadText, slug } from '../lib/files';
+import { DEFAULT_LOCALE, hasKey, translate, type Params } from '../i18n';
+import { copyText, downloadFile, downloadText, slug } from '../lib/files';
+import { reportJson, reportName, reportText, type ReportInput } from '../lib/report';
+import { reportPdf } from '../lib/report-pdf';
 import { shiftSummary } from '../lib/summary';
 import { getState, initialRegistry, setState, updateAudit, updateRegistry, type Tab, type Toast } from './store';
 
@@ -57,6 +60,23 @@ export async function refreshActive(): Promise<void> {
   if (active !== undefined) setState({ active });
 }
 
+export async function refreshProfiles(): Promise<void> {
+  const profiles = await attempt(() => bridge.request('profile/get'));
+  if (profiles) setState({ profiles });
+}
+
+/** Saves this file's rule settings; a finished audit is marked as out of date. */
+export async function setDocumentProfile(profile: Profile | null): Promise<void> {
+  const profiles = await attempt(() => bridge.request('profile/set', { profile: compactProfile(profile) }));
+  if (!profiles) return;
+  setState({ profiles });
+  updateAudit((a) => ({ stale: a.summary !== null }));
+}
+
+export function setRegistryProfile(profile: Profile | null): void {
+  updateRegistry({ profile: compactProfile(profile) });
+}
+
 export async function loadLibraries(): Promise<void> {
   try {
     setState({ libraries: await bridge.request('library/list') });
@@ -82,13 +102,14 @@ export async function init(): Promise<void> {
       console.error(error);
       return value;
     });
-  const [env, prefs, active, catalog] = await Promise.all([
+  const [env, prefs, active, catalog, profiles] = await Promise.all([
     bridge.request('env/get'),
     fallback(bridge.request('prefs/get'), { locale: null }),
     fallback(bridge.request('system/get-active'), null),
     fallback(bridge.request('catalog/list'), []),
+    fallback(bridge.request('profile/get'), null),
   ]);
-  const locale = prefs.locale ?? detectLocale();
+  const locale = prefs.locale ?? DEFAULT_LOCALE;
   document.documentElement.lang = locale;
   setState({
     ready: true,
@@ -96,6 +117,7 @@ export async function init(): Promise<void> {
     locale,
     active,
     catalog,
+    profiles,
     selection: { count: env.selectionCount, pageName: env.currentPageName },
     tab: active ? 'audit' : 'systems',
     audit: { ...getState().audit, scope: env.readOnly || env.selectionCount > 0 ? 'selection' : 'page' },
@@ -109,7 +131,9 @@ export async function activateSystem(id: string | null): Promise<void> {
   const active = await attempt(() => bridge.request('system/set-active', { id }));
   if (active !== undefined) {
     setState({ active });
-    updateAudit({ status: 'idle', findings: [], notices: [], summary: null, progress: null });
+    updateAudit({ status: 'idle', findings: [], notices: [], summary: null, progress: null, stale: false });
+    // The system's profile comes with it.
+    await refreshProfiles();
   }
 }
 
@@ -193,10 +217,11 @@ export async function scanRegistry(): Promise<void> {
     logosExcluded: Object.fromEntries(
       result.draft.components.filter((c) => c.brand).map((c) => [c.setKey ?? c.key, Boolean(c.brand!.excluded)]),
     ),
+    profile: result.draft.profile ?? null,
   });
 }
 
-/** Draft plus the user's edits (name, label, layer corrections, logos marked as not logos). */
+/** Draft plus the user's edits (name, label, layer corrections, logos marked as not logos, rule settings). */
 export function registryInventory(): Inventory | null {
   const r = getState().registry;
   if (!r.result) return null;
@@ -215,6 +240,7 @@ export function registryInventory(): Inventory | null {
       const { excluded: _, ...shape } = c.brand;
       return { ...c, brand: r.logosExcluded[c.setKey ?? c.key] ? { ...shape, excluded: true } : shape };
     }),
+    profile: r.profile ?? undefined,
   };
 }
 
@@ -238,7 +264,7 @@ export function exportRegistry(): void {
 // Audit
 
 export async function startAudit(scope: AuditScope): Promise<void> {
-  updateAudit({ status: 'running', scope, findings: [], notices: [], summary: null, progress: { done: 0, total: 1000 }, fixed: 0 });
+  updateAudit({ status: 'running', scope, findings: [], notices: [], summary: null, progress: { done: 0, total: 1000 }, fixed: 0, stale: false });
   try {
     const summary = await bridge.request('audit/start', { scope });
     updateAudit({ status: 'done', summary, progress: null });
@@ -324,6 +350,42 @@ export async function setIgnored(findings: Finding[], ignored: boolean): Promise
   } finally {
     updateAudit({ applying: false });
   }
+}
+
+function reportInput(): ReportInput | null {
+  const { audit, env, active, selection } = getState();
+  if (!audit.summary) return null;
+  return {
+    generatedAt: new Date(),
+    fileName: env?.fileName ?? '',
+    scope: audit.scope,
+    pageName: selection.pageName,
+    system: active ? { name: active.summary.name, revision: active.summary.revision, versionLabel: active.summary.versionLabel } : null,
+    summary: audit.summary,
+    notices: audit.notices,
+    findings: audit.findings,
+  };
+}
+
+/** Downloads the last audit as PDF or plain text (for people) or JSON (for tools). */
+export function exportReport(format: 'pdf' | 'json' | 'text'): void {
+  const input = reportInput();
+  if (!input) return;
+  const name = reportName(input, slug);
+  const locale = getState().locale;
+  try {
+    if (format === 'pdf') downloadFile(`${name}.pdf`, reportPdf(input, t, locale) as Uint8Array<ArrayBuffer>, 'application/pdf');
+    else if (format === 'json') downloadText(`${name}.json`, reportJson(input, t));
+    else downloadText(`${name}.txt`, reportText(input, t, locale), 'text/plain;charset=utf-8');
+  } catch (error) {
+    console.error(error);
+    showToast('danger', errorText(error));
+  }
+}
+
+export async function copyReport(): Promise<void> {
+  const input = reportInput();
+  if (input && (await copyText(reportText(input, t, getState().locale)))) showToast('success', t('report.copied'));
 }
 
 export function toggleShowIgnored(): void {

@@ -18,6 +18,7 @@ const summary: AuditSummary = {
   cancelled: false,
   rulesRun: [],
   rulesSkipped: [],
+  rulesDisabled: [],
 };
 const finding = (ruleId: Finding['ruleId'], category: Finding['category'], severity: Finding['severity']) =>
   ({ ruleId, category, severity }) as Finding;

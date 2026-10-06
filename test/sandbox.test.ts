@@ -515,6 +515,47 @@ describe('sandbox', () => {
     });
   });
 
+  describe('profiles', () => {
+    const audit = async () => {
+      const before = fake.events('audit/findings').length;
+      const summary = (await fake.request('audit/start', { scope: 'page' })) as AuditSummary;
+      return { summary, findings: fake.events('audit/findings').slice(before).flatMap((e) => e.findings as Finding[]) };
+    };
+
+    it('turns rules off and changes their severity for this file', async () => {
+      const state = await fake.request('profile/set', {
+        profile: { rules: { 'color/raw': { enabled: false }, 'component/override': { severity: 'error' }, 'radius/raw': { severity: 'warning' } } },
+      });
+      expect(state).toEqual({
+        system: null,
+        document: { rules: { 'color/raw': { enabled: false }, 'component/override': { severity: 'error' }, 'radius/raw': { severity: 'warning' } } },
+      });
+      const { summary, findings } = await audit();
+      expect(summary.rulesDisabled).toEqual(['color/raw']);
+      expect(summary.rulesRun).not.toContain('color/raw');
+      expect(findings.some((f) => f.ruleId === 'color/raw')).toBe(false);
+      expect(findings.filter((f) => f.ruleId === 'component/override').every((f) => f.severity === 'error')).toBe(true);
+      expect(findings.filter((f) => f.ruleId === 'radius/raw').map((f) => f.severity)).toEqual(['warning']);
+    });
+
+    it('goes back to the defaults when cleared', async () => {
+      expect(await fake.request('profile/set', { profile: null })).toEqual({ system: null, document: null });
+      expect(pluginData('config:profile:v1')).toBe('');
+      const { summary, findings } = await audit();
+      expect(summary.rulesDisabled).toEqual([]);
+      expect(findings.some((f) => f.ruleId === 'color/raw')).toBe(true);
+    });
+
+    it('cannot be changed in Dev Mode', async () => {
+      fake.api.editorType = 'dev';
+      try {
+        await expect(fake.request('profile/set', { profile: null })).rejects.toThrow(/profile\/read-only/);
+      } finally {
+        fake.api.editorType = 'figma';
+      }
+    });
+  });
+
   describe('logos', () => {
     it('replaces a copy with the library logo, fitted and centred in the same box, as one undo step', async () => {
       const index = consumerPage.children!.indexOf(pastedLogo);
