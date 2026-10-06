@@ -97,6 +97,12 @@ Dentro de una instancia solo se audita lo que el archivo cambió (overrides); el
 
 En la lista de hallazgos, **Aplicar** liga la variable (o el estilo de texto) sugerida a la propiedad exacta: el relleno o borde (incluida la parada de gradiente o el rango de texto), el padding, gap, radio o grosor. Si varias variables coinciden por igual, un selector permite elegir. En cada grupo, **Aplicar exactas** aplica de una vez solo las coincidencias exactas sin ambigüedad; las más cercanas se aplican una por una. Cada aplicación es un paso de deshacer (⌘Z). Los efectos aún no se aplican automáticamente y en Dev Mode no hay botones (solo lectura). El puntaje se recalcula al aplicar, sin volver a auditar.
 
+Entre variables igual de buenas (mismo valor, misma capa), se sugiere primero la que por su **nombre** corresponde a la propiedad: para un padding `Padding/xs` antes que `Gap/2xs`; para un texto `Texto/…` o "En …", para un fondo `Superficie/…` o "Contenedor…", para un borde `Borde/…`. Los nombres que mencionan otro uso bajan ("En contenedor" es contenido, no el contenedor). Solo desempata: un valor más cercano siempre gana. Las palabras están en `src/core/naming.ts` (español e inglés).
+
+### Filtrar la lista
+
+Encima de la lista, **Todos / Errores / Avisos** (con conteos) filtra por severidad, y las etiquetas de categoría del resumen (Color, Espaciado, Marca…) filtran por categoría; al pulsar de nuevo se quita. Cada grupo de regla se contrae con su encabezado, y **Contraer todo / Expandir todo** los pliega a la vez. Los filtros se mantienen entre auditorías; si dejan la lista vacía aparece **Quitar filtros**.
+
 ### Ignorar avisos
 
 Los **avisos** se pueden ignorar por capa y regla. Se guardan en el archivo auditado (`pluginData` del documento), así el equipo ve las mismas excepciones; no cuentan en el puntaje y se pueden ver y restaurar desde el resumen. Los errores no se ignoran (si una regla pasa a dar error en esa capa, el error se muestra igual), con una excepción deliberada: las **instancias desvinculadas**, porque a veces desvincular es necesario (`IGNORABLE_ERRORS` en `src/shared/rules.ts`).

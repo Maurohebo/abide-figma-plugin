@@ -33,7 +33,7 @@ async function report(node: SceneNode, ctx: RuleContext, out: RuleOutput, field:
     property: { field },
     current: numberValue(value),
     suggestion:
-      (await suggestNumber(node, ctx, 'corner-radius', value, ctx.settings.thresholds.radius)) ??
+      (await suggestNumber(node, ctx, field, 'corner-radius', value, ctx.settings.thresholds.radius)) ??
       (await pillSuggestion(node, ctx, value)),
     message: { key: 'finding.radius/raw', params: { field: `t:field.${field}`, value } },
   });

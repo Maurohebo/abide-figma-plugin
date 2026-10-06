@@ -1,19 +1,10 @@
 import type { Inventory } from '../shared/inventory/schema';
-import { fnv1a } from './text';
+import { fnv1a, nameTokens } from './text';
+
+export { nameTokens };
 
 /** Words that identify brand assets (logos) in component and layer names. Teams can override them in their profile. */
 export const DEFAULT_BRAND_PATTERNS = ['logo', 'logotipo', 'logotype', 'isotipo', 'imagotipo', 'isologo'];
-
-/** Lowercase, accent-free words of a name ("Logo Seguros Bolívar" → ["logo", "seguros", "bolivar"]). */
-export function nameTokens(name: string): string[] {
-  return name
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-}
 
 /** Whole word or its plural: "logos" counts, "logout" does not. */
 function isBrandToken(token: string, patterns: readonly string[]): boolean {

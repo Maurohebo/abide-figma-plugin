@@ -30,7 +30,7 @@ export const spacingRule: Rule = {
       out.findings.push({
         property: { field },
         current: numberValue(value),
-        suggestion: await suggestNumber(node, ctx, 'gap', value, ctx.settings.thresholds.spacing),
+        suggestion: await suggestNumber(node, ctx, field, 'gap', value, ctx.settings.thresholds.spacing),
         message: { key: 'finding.spacing/raw', params: { field: `t:field.${field}`, value } },
       });
     }

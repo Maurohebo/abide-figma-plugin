@@ -1,9 +1,20 @@
 import { useMemo } from 'react';
-import type { AuditScope } from '../../shared/findings';
+import type { AuditScope, Finding } from '../../shared/findings';
+import { RULE_IDS, type Category, type RuleId, type Severity } from '../../shared/rules';
 import { FindingsList } from '../components/FindingsList';
-import { Badge, Button, Notice, ProgressBar, Segmented } from '../components/ui';
+import { Badge, Button, cx, Notice, ProgressBar, Segmented } from '../components/ui';
 import { useT } from '../i18n/use-t';
-import { cancelAudit, setAuditScope, setTab, startAudit, toggleShowIgnored } from '../state/actions';
+import {
+  cancelAudit,
+  clearFilters,
+  setAuditScope,
+  setCollapsed,
+  setSeverityFilter,
+  setTab,
+  startAudit,
+  toggleCategoryFilter,
+  toggleShowIgnored,
+} from '../state/actions';
 import { useStore } from '../state/store';
 
 function SystemBar() {
@@ -36,6 +47,7 @@ function Summary() {
   const summary = useStore((s) => s.audit.summary);
   const fixed = useStore((s) => s.audit.fixed);
   const showIgnored = useStore((s) => s.audit.showIgnored);
+  const categoryFilter = useStore((s) => s.audit.categoryFilter);
   if (!summary) return null;
   return (
     <div className="flex flex-col gap-2 px-4 pb-2">
@@ -56,11 +68,24 @@ function Summary() {
         </div>
       </div>
       <div className="flex flex-wrap gap-1">
-        {Object.entries(summary.byCategory).map(([category, counts]) => (
-          <Badge key={category}>
-            {t(`category.${category}`)} · {counts.errors + counts.warnings}
-          </Badge>
-        ))}
+        {Object.entries(summary.byCategory).map(([category, counts]) => {
+          const selected = categoryFilter === category;
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={selected}
+              title={t('audit.filter.category', { category: t(`category.${category}`) })}
+              onClick={() => toggleCategoryFilter(category as Category)}
+              className={cx(
+                'inline-flex h-5 items-center rounded px-1.5 text-[10px] font-medium whitespace-nowrap',
+                selected ? 'bg-brand text-fg-onbrand' : 'bg-surface-tertiary text-fg-secondary hover:text-fg',
+              )}
+            >
+              {t(`category.${category}`)} · {counts.errors + counts.warnings}
+            </button>
+          );
+        })}
       </div>
       <div className="text-fg-secondary">
         {t('audit.summary.detail', {
@@ -103,15 +128,49 @@ function Summary() {
   );
 }
 
+/** Severity filter with counts, plus fold/unfold all groups. */
+function FilterBar({ findings, groups }: { findings: Finding[]; groups: RuleId[] }) {
+  const t = useT();
+  const severity = useStore((s) => s.audit.severityFilter);
+  const collapsed = useStore((s) => s.audit.collapsed);
+  const errors = findings.filter((f) => f.severity === 'error').length;
+  const options: { value: Severity | 'all'; label: string }[] = [
+    { value: 'all', label: t('audit.filter.all', { count: findings.length }) },
+    { value: 'error', label: t('audit.filter.errors', { count: errors }) },
+    { value: 'warning', label: t('audit.filter.warnings', { count: findings.length - errors }) },
+  ];
+  const allFolded = groups.length > 0 && groups.every((g) => collapsed.includes(g));
+  return (
+    <div className="flex items-center gap-2 px-4 pb-2">
+      <div className="min-w-0 flex-1">
+        <Segmented label={t('audit.filter.label')} options={options} value={severity} onChange={setSeverityFilter} />
+      </div>
+      <Button size="sm" variant="ghost" disabled={groups.length === 0} onClick={() => setCollapsed(allFolded ? [] : groups)}>
+        {allFolded ? t('audit.groups.expandAll') : t('audit.groups.collapseAll')}
+      </Button>
+    </div>
+  );
+}
+
 export function AuditScreen() {
   const t = useT();
   const audit = useStore((s) => s.audit);
   const selection = useStore((s) => s.selection);
   const running = audit.status === 'running';
-  const visible = useMemo(
-    () => (audit.showIgnored ? audit.findings : audit.findings.filter((f) => !f.ignored)),
-    [audit.findings, audit.showIgnored],
+  // Ignored and category filters first: the severity options count what they leave.
+  const listed = useMemo(
+    () =>
+      audit.findings.filter(
+        (f) => (audit.showIgnored || !f.ignored) && (!audit.categoryFilter || f.category === audit.categoryFilter),
+      ),
+    [audit.findings, audit.showIgnored, audit.categoryFilter],
   );
+  const visible = useMemo(
+    () => (audit.severityFilter === 'all' ? listed : listed.filter((f) => f.severity === audit.severityFilter)),
+    [listed, audit.severityFilter],
+  );
+  const groups = useMemo(() => RULE_IDS.filter((id) => visible.some((f) => f.ruleId === id)), [visible]);
+  const filtered = audit.severityFilter !== 'all' || audit.categoryFilter !== null;
   const percent = audit.progress ? Math.round((audit.progress.done / Math.max(audit.progress.total, 1)) * 100) : 0;
 
   const scopes: { value: AuditScope; label: string }[] = [
@@ -151,8 +210,16 @@ export function AuditScreen() {
         ))}
       </div>
       <Summary />
+      {audit.findings.length > 0 && <FilterBar findings={listed} groups={groups} />}
       {visible.length > 0 ? (
         <FindingsList findings={visible} />
+      ) : filtered && audit.findings.length > 0 ? (
+        <div className="flex flex-col items-center gap-2 px-4 py-6 text-fg-secondary">
+          <p>{t('audit.filter.empty')}</p>
+          <Button size="sm" variant="secondary" onClick={clearFilters}>
+            {t('audit.filter.clear')}
+          </Button>
+        </div>
       ) : (
         <p className="px-4 py-6 text-center text-fg-secondary">
           {audit.status === 'done' ? t('audit.empty') : audit.status === 'idle' ? t('audit.idle') : null}

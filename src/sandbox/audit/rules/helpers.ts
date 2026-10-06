@@ -1,6 +1,7 @@
 import { isBrandName } from '../../../core/brand';
 import { componentDisplayName, numberCandidates, type ModeLookup } from '../../../core/inventory-index';
 import { matchNumber } from '../../../core/match';
+import { byNameAffinity, nameFamily } from '../../../core/naming';
 import { overrideFieldsOf } from '../../../core/overrides';
 import type { PropertyKind } from '../../../core/scopes';
 import type { CandidateRef } from '../../../core/inventory-index';
@@ -64,10 +65,17 @@ export function variableOptions(best: CandidateRef, alternatives: CandidateRef[]
   return alternatives.length > 0 ? [best, ...alternatives].slice(0, MAX_OPTIONS).map(variableTarget) : undefined;
 }
 
+/** Orders equally good variables by how well their names fit the property ("Padding/xs" for a padding). */
+export function nameOrder<T extends { variable: { name: string } }>(field: string, kind: PropertyKind | null): ((list: T[]) => T[]) | undefined {
+  const family = nameFamily(field, kind);
+  return family ? (list) => byNameAffinity(list, (c) => c.variable.name, family) : undefined;
+}
+
 /** Nearest or exact number variable for a raw value, cached per audit. */
 export async function suggestNumber(
   node: SceneNode,
   ctx: RuleContext,
+  field: string,
   kind: PropertyKind,
   value: number,
   maxDistance: number,
@@ -75,12 +83,13 @@ export async function suggestNumber(
   const index = ctx.index;
   if (!index) return undefined;
   const modes = await nodeModes(node, ctx);
-  const memoKey = `number|${kind}|${value}|${maxDistance}|${modes.key}`;
+  const memoKey = `number|${kind}|${nameFamily(field, kind)}|${value}|${maxDistance}|${modes.key}`;
   if (ctx.memo.has(memoKey)) return ctx.memo.get(memoKey) as Suggestion | undefined;
 
   const result = matchNumber(value, numberCandidates(index, kind, modes.lookup), {
     maxDistance,
     preferLayer: index.hasLayers ? 'semantic' : null,
+    order: nameOrder(field, kind),
   });
   const suggestion: Suggestion | undefined = result ? {
     match: result.match,

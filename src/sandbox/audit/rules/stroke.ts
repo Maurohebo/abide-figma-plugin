@@ -19,7 +19,7 @@ export const strokeRule: Rule = {
       out.findings.push({
         property: { field },
         current: numberValue(value),
-        suggestion: await suggestNumber(node, ctx, 'stroke-width', value, ctx.settings.thresholds.stroke),
+        suggestion: await suggestNumber(node, ctx, field, 'stroke-width', value, ctx.settings.thresholds.stroke),
         message: { key: 'finding.stroke/raw', params: { value } },
       });
 

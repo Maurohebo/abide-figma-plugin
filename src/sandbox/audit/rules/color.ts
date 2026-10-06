@@ -5,7 +5,7 @@ import { fillKindForNodeType, type PropertyKind } from '../../../core/scopes';
 import type { PropertyRef, Suggestion, ValueRef } from '../../../shared/findings';
 import type { RGBA } from '../../../shared/inventory/schema';
 import { RULES } from '../../../shared/rules';
-import { hasStyle, isChecked, nodeModes, variableOptions, variableTarget } from './helpers';
+import { hasStyle, isChecked, nameOrder, nodeModes, variableOptions, variableTarget } from './helpers';
 import type { Rule, RuleContext, RuleOutput } from './types';
 
 type PaintField = 'fills' | 'strokes';
@@ -14,7 +14,7 @@ function colorValue(rgba: RGBA): ValueRef {
   return { kind: 'color', hex: rgbaToHex(rgba), opacity: Math.round(rgba[3] * 100) / 100 };
 }
 
-async function suggestColor(node: SceneNode, ctx: RuleContext, rgba: RGBA, kind: PropertyKind): Promise<Suggestion | undefined> {
+async function suggestColor(node: SceneNode, ctx: RuleContext, field: PaintField, rgba: RGBA, kind: PropertyKind): Promise<Suggestion | undefined> {
   const index = ctx.index;
   if (!index) return undefined;
   const modes = await nodeModes(node, ctx);
@@ -24,6 +24,7 @@ async function suggestColor(node: SceneNode, ctx: RuleContext, rgba: RGBA, kind:
   const result = matchColor(rgba, colorCandidates(index, kind, modes.lookup), {
     maxDistance: ctx.settings.thresholds.color,
     preferLayer: index.hasLayers ? 'semantic' : null,
+    order: nameOrder(field, kind),
   });
   const suggestion: Suggestion | undefined = result ? {
     match: result.match,
@@ -50,7 +51,7 @@ async function checkPaints(
     out.findings.push({
       property,
       current: colorValue(rgba),
-      suggestion: await suggestColor(node, ctx, rgba, kind),
+      suggestion: await suggestColor(node, ctx, field, rgba, kind),
       message: { key: `finding.color/raw.${field}`, params: { hex: rgbaToHex(rgba, true) } },
     });
   };

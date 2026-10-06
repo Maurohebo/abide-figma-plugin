@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { AuditNotice, AuditScope, AuditSummary, Finding } from '../../shared/findings';
+import type { Category, RuleId, Severity } from '../../shared/rules';
 import type { InventorySummary, Layer } from '../../shared/inventory/schema';
 import type { ActiveSystem, EnvInfo, LibraryInfo, Locale, RegistryScanResult } from '../../shared/messages';
 
@@ -23,6 +24,11 @@ export interface AuditState {
   applying: boolean;
   /** Show ignored warnings in the list. */
   showIgnored: boolean;
+  /** List filters; they survive new runs. */
+  severityFilter: Severity | 'all';
+  categoryFilter: Category | null;
+  /** Rule groups folded in the list. */
+  collapsed: RuleId[];
 }
 
 export interface RegistryState {
@@ -80,7 +86,20 @@ let state: AppState = {
   libraries: null,
   libraryImport: null,
   selection: { count: 0, pageName: '' },
-  audit: { status: 'idle', scope: 'page', findings: [], notices: [], summary: null, progress: null, fixed: 0, applying: false, showIgnored: false },
+  audit: {
+    status: 'idle',
+    scope: 'page',
+    findings: [],
+    notices: [],
+    summary: null,
+    progress: null,
+    fixed: 0,
+    applying: false,
+    showIgnored: false,
+    severityFilter: 'all',
+    categoryFilter: null,
+    collapsed: [],
+  },
   registry: initialRegistry,
   toast: null,
 };

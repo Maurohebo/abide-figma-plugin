@@ -6,6 +6,17 @@ export function chunkString(value: string, size: number): string[] {
   return chunks.length > 0 ? chunks : [''];
 }
 
+/** Lowercase, accent-free words of a name ("Logo Seguros Bolívar" → ["logo", "seguros", "bolivar"]). */
+export function nameTokens(name: string): string[] {
+  return name
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+}
+
 /** 32-bit FNV-1a as 8 hex chars. Not cryptographic: used for signatures and stable ids. */
 export function fnv1a(value: string): string {
   let hash = 0x811c9dc5;

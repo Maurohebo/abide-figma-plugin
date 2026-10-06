@@ -6,11 +6,12 @@ import {
   resolveVariable,
   type CandidateRef,
 } from '../../../core/inventory-index';
+import { byNameAffinity, nameFamily } from '../../../core/naming';
 import { scopeAllows, type PropertyKind } from '../../../core/scopes';
 import type { Suggestion } from '../../../shared/findings';
 import { RULES } from '../../../shared/rules';
 import { nodeBindings } from './bindings-cache';
-import { nodeModes, numberValue, variableOptions, variableTarget } from './helpers';
+import { nameOrder, nodeModes, numberValue, variableOptions, variableTarget } from './helpers';
 import type { Rule, RuleContext, RuleOutput } from './types';
 
 /** A system variable with the same value whose scopes do allow the property. */
@@ -18,6 +19,7 @@ async function sameValueSuggestion(
   node: SceneNode,
   ctx: RuleContext,
   variableKey: string,
+  field: string,
   kind: PropertyKind,
 ): Promise<Suggestion | undefined> {
   const index = ctx.index;
@@ -37,7 +39,7 @@ async function sameValueSuggestion(
   matches = matches.filter((c) => c.variable.key !== variableKey);
   const semantic = matches.filter((c) => c.layer === 'semantic');
   const pool = semantic.length > 0 ? semantic : matches;
-  const [best, ...rest] = pool;
+  const [best, ...rest] = nameOrder<CandidateRef>(field, kind)?.(pool) ?? pool;
   if (!best || !shown) return undefined;
   return {
     match: 'exact',
@@ -65,10 +67,11 @@ export const primitiveDirectRule: Rule = {
       out.checked += 1;
       if (index.collectionsByKey.get(inv.collectionKey)?.layer !== 'primitive') continue;
 
-      const semantic = (index.aliasedBy.get(inv.key) ?? []).filter((v) => {
+      const eligible = (index.aliasedBy.get(inv.key) ?? []).filter((v) => {
         const layer = index.collectionsByKey.get(v.collectionKey)?.layer;
         return layer === 'semantic' && isSuggestible(v, index.inventory) && (!binding.kind || scopeAllows(v.scopes, binding.kind));
       });
+      const semantic = byNameAffinity(eligible, (v) => v.name, nameFamily(binding.property.field, binding.kind));
       const [best, ...rest] = semantic;
       const collection = best ? index.collectionsByKey.get(best.collectionKey) : undefined;
       out.findings.push({
@@ -116,7 +119,7 @@ export const scopeMismatchRule: Rule = {
       out.findings.push({
         property: binding.property,
         current: { kind: 'variable', key: variable.key, name: variable.name },
-        suggestion: await sameValueSuggestion(node, ctx, variable.key, binding.kind),
+        suggestion: await sameValueSuggestion(node, ctx, variable.key, binding.property.field, binding.kind),
         message: {
           key: 'finding.tokens/scope-mismatch',
           params: { name: variable.name, property: `t:kind.${binding.kind}` },

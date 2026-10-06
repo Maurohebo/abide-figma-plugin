@@ -9,11 +9,13 @@ export interface MatchResult<T> {
   alternatives: T[];
 }
 
-export interface MatchOptions {
+export interface MatchOptions<T = unknown> {
   /** Upper bound for "nearest" suggestions; beyond it nothing is suggested. */
   maxDistance: number;
   /** When set, candidates in this layer win over others with the same quality. */
   preferLayer?: Layer | null;
+  /** Orders candidates of the same quality (e.g. by name, see core/naming); stable. */
+  order?: (candidates: T[]) => T[];
 }
 
 interface Scored<T> {
@@ -31,14 +33,15 @@ function preferred<T extends { layer: Layer }>(list: Scored<T>[], layer: Layer |
 }
 
 /** Exact match first (preferring `preferLayer`); otherwise the nearest one within `maxDistance`. */
-export function bestMatch<T extends { layer: Layer }>(scored: Scored<T>[], opts: MatchOptions): MatchResult<T> | null {
+export function bestMatch<T extends { layer: Layer }>(scored: Scored<T>[], opts: MatchOptions<T>): MatchResult<T> | null {
+  const ordered = (list: Scored<T>[]) => (opts.order ? opts.order(list.map((s) => s.candidate)) : list.map((s) => s.candidate));
   const exact = preferred(
     scored.filter((s) => s.exact),
     opts.preferLayer,
   );
   if (exact.length > 0) {
-    const [first, ...rest] = exact;
-    return { match: 'exact', candidate: first!.candidate, distance: 0, alternatives: rest.map((s) => s.candidate) };
+    const [first, ...rest] = ordered(exact);
+    return { match: 'exact', candidate: first!, distance: 0, alternatives: rest };
   }
 
   const near = preferred(
@@ -48,8 +51,8 @@ export function bestMatch<T extends { layer: Layer }>(scored: Scored<T>[], opts:
   if (near.length === 0) return null;
   const min = Math.min(...near.map((s) => s.distance));
   const best = near.filter((s) => s.distance - min <= EPSILON);
-  const [first, ...rest] = best;
-  return { match: 'nearest', candidate: first!.candidate, distance: min, alternatives: rest.map((s) => s.candidate) };
+  const [first, ...rest] = ordered(best);
+  return { match: 'nearest', candidate: first!, distance: min, alternatives: rest };
 }
 
 export interface ColorCandidate {
@@ -59,7 +62,7 @@ export interface ColorCandidate {
   layer: Layer;
 }
 
-export function matchColor<T extends ColorCandidate>(target: RGBA, candidates: T[], opts: MatchOptions): MatchResult<T> | null {
+export function matchColor<T extends ColorCandidate>(target: RGBA, candidates: T[], opts: MatchOptions<T>): MatchResult<T> | null {
   const targetLab = rgbToOklab(target);
   return bestMatch(
     candidates.map((candidate) => ({
@@ -77,7 +80,7 @@ export interface NumberCandidate {
 }
 
 /** Numbers match exactly when equal to 1/100 px (Figma's display precision). */
-export function matchNumber<T extends NumberCandidate>(target: number, candidates: T[], opts: MatchOptions): MatchResult<T> | null {
+export function matchNumber<T extends NumberCandidate>(target: number, candidates: T[], opts: MatchOptions<T>): MatchResult<T> | null {
   return bestMatch(
     candidates.map((candidate) => ({
       candidate,

@@ -4,7 +4,7 @@ import type { Finding, ValueRef } from '../../shared/findings';
 import { isIgnorable, RULE_IDS, SUGGESTING_RULES, type RuleId } from '../../shared/rules';
 import { useT } from '../i18n/use-t';
 import { canApply, canApplyInBulk } from '../lib/fixes';
-import { applyFixes, focusNode, replaceLogo, resetOverride, setIgnored } from '../state/actions';
+import { applyFixes, focusNode, replaceLogo, resetOverride, setIgnored, toggleGroup } from '../state/actions';
 import { useStore } from '../state/store';
 import { DetachedActions } from './DetachedActions';
 import { Badge, Button, Swatch, cx } from './ui';
@@ -200,12 +200,35 @@ function Row({ finding, editable, busy, choice, onChoose }: RowProps) {
   );
 }
 
-function GroupHeader({ ruleId, findings, editable, busy }: { ruleId: RuleId; findings: Finding[]; editable: boolean; busy: boolean }) {
+function GroupHeader({
+  ruleId,
+  findings,
+  editable,
+  busy,
+  collapsed,
+}: {
+  ruleId: RuleId;
+  findings: Finding[];
+  editable: boolean;
+  busy: boolean;
+  collapsed: boolean;
+}) {
   const t = useT();
   const bulk = editable ? findings.filter((f) => !f.ignored && canApplyInBulk(f)) : [];
   return (
     <div className="flex min-h-full items-center gap-2 border-b border-line bg-surface-secondary px-4 py-1.5 font-medium">
-      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t(`rule.${ruleId}`)}</span>
+      <button
+        type="button"
+        aria-expanded={!collapsed}
+        title={t('audit.groups.toggle')}
+        onClick={() => toggleGroup(ruleId)}
+        className="flex min-w-0 flex-1 items-start gap-1.5 text-left outline-none focus-visible:underline"
+      >
+        <span aria-hidden className={cx('mt-px inline-block text-[9px] text-fg-secondary transition-transform', !collapsed && 'rotate-90')}>
+          ▶
+        </span>
+        <span className="[overflow-wrap:anywhere]">{t(`rule.${ruleId}`)}</span>
+      </button>
       {bulk.length > 0 && (
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void applyFixes(bulk)}>
           {t('fix.applyExact', { count: bulk.length })}
@@ -221,6 +244,7 @@ export function FindingsList({ findings }: { findings: Finding[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const editable = useStore((s) => !s.env?.readOnly);
   const busy = useStore((s) => s.audit.applying);
+  const collapsed = useStore((s) => s.audit.collapsed);
   // Option picked by the user for findings with several equally good suggestions.
   const [choices, setChoices] = useState<Record<string, string>>({});
 
@@ -230,9 +254,11 @@ export function FindingsList({ findings }: { findings: Finding[] }) {
     return RULE_IDS.flatMap((ruleId) => {
       const list = byRule.get(ruleId);
       if (!list) return [];
-      return [{ type: 'header', ruleId, findings: list } as Item, ...list.map((finding) => ({ type: 'finding', finding }) as Item)];
+      const header = { type: 'header', ruleId, findings: list } as Item;
+      if (collapsed.includes(ruleId)) return [header];
+      return [header, ...list.map((finding) => ({ type: 'finding', finding }) as Item)];
     });
-  }, [findings]);
+  }, [findings, collapsed]);
 
   const virtualizer = useVirtualizer({
     count: items.length,
@@ -259,7 +285,13 @@ export function FindingsList({ findings }: { findings: Finding[] }) {
               style={{ transform: `translateY(${v.start}px)` }}
             >
               {item.type === 'header' ? (
-                <GroupHeader ruleId={item.ruleId} findings={item.findings} editable={editable} busy={busy} />
+                <GroupHeader
+                  ruleId={item.ruleId}
+                  findings={item.findings}
+                  editable={editable}
+                  busy={busy}
+                  collapsed={collapsed.includes(item.ruleId)}
+                />
               ) : (
                 <Row
                   finding={item.finding}

@@ -2,7 +2,7 @@ import { InventoryFormatError, parseInventory } from '../../shared/inventory/mig
 import type { AuditScope, Finding } from '../../shared/findings';
 import type { Inventory } from '../../shared/inventory/schema';
 import type { Locale } from '../../shared/messages';
-import { isIgnorable } from '../../shared/rules';
+import { isIgnorable, type Category, type RuleId, type Severity } from '../../shared/rules';
 import { bridge, BridgeError } from '../bridge';
 import { detectLocale, hasKey, translate, type Params } from '../i18n';
 import { copyText, downloadText, slug } from '../lib/files';
@@ -328,6 +328,28 @@ export async function setIgnored(findings: Finding[], ignored: boolean): Promise
 
 export function toggleShowIgnored(): void {
   updateAudit((a) => ({ showIgnored: !a.showIgnored }));
+}
+
+export function setSeverityFilter(severityFilter: Severity | 'all'): void {
+  updateAudit({ severityFilter });
+}
+
+/** Shows only one category; picking it again shows all. */
+export function toggleCategoryFilter(category: Category): void {
+  updateAudit((a) => ({ categoryFilter: a.categoryFilter === category ? null : category }));
+}
+
+export function clearFilters(): void {
+  updateAudit({ severityFilter: 'all', categoryFilter: null });
+}
+
+export function toggleGroup(ruleId: RuleId): void {
+  updateAudit((a) => ({ collapsed: a.collapsed.includes(ruleId) ? a.collapsed.filter((r) => r !== ruleId) : [...a.collapsed, ruleId] }));
+}
+
+/** Folds the given groups, or unfolds everything when passed an empty list. */
+export function setCollapsed(collapsed: RuleId[]): void {
+  updateAudit({ collapsed });
 }
 
 /** Swaps a layer's findings (for one rule, or all) with re-checked ones, keeping list order and the summary in sync. */
