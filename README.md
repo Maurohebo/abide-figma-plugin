@@ -2,7 +2,7 @@
 
 Plugin de Figma que audita un archivo contra un sistema de diseño publicado como library y reporta dónde no se usan bien sus variables, estilos y componentes. Es genérico: no trae nada de ningún sistema concreto; todo se descubre (modo registro) o se configura.
 
-Estado: **fase 2**: todas las reglas de auditoría, y aplicación de la variable sugerida (adelantada de la fase 4). Pendiente: UI completa con filtros (fase 3), y ignorados, perfiles y exportación del reporte (fase 4).
+Publicado en Figma Community: [Abide – Design System Linter](https://www.figma.com/community/plugin/1689180682622566089/abide-design-system-linter). Versión temprana: todas las reglas de auditoría, aplicación de sugerencias, filtros, ignorados, perfiles de reglas, logos y exportación del reporte (PDF, texto y JSON).
 
 ## Requisitos
 
@@ -229,3 +229,7 @@ Crea `src/ui/i18n/locales/<código>.json` con las mismas claves, regístralo en 
 - **TypeScript 7**: el sandbox usa solo `types: ["@figma/plugin-typings"]` (con TS 7 la configuración con `typeRoots` de la plantilla oficial falla).
 - **Sin red**: `networkAccess.allowedDomains: ["none"]`; no hay servicios externos.
 - **Solo APIs async** (`documentAccess: "dynamic-page"`).
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Mauro Hernández

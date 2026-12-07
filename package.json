@@ -2,6 +2,13 @@
   "name": "abide-figma-plugin",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
+  "author": "Mauro Hernández",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Maurohebo/abide-figma-plugin.git"
+  },
+  "homepage": "https://www.figma.com/community/plugin/1689180682622566089/abide-design-system-linter",
   "description": "Abide – Design System Linter: Figma plugin that audits files against a registered design system.",
   "figma": {
     "pluginId": "1689180682622566089"
