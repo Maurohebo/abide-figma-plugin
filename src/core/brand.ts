@@ -12,7 +12,7 @@ function isBrandToken(token: string, patterns: readonly string[]): boolean {
 }
 
 /**
- * Whether a name contains a brand word ("logo-sb.png", "Isotipo", "Logos/Header", "logoBolivar").
+ * Whether a name contains a brand word ("logo-sb.png", "Isotipo", "Logos/Header", "logoAcme").
  * For variants, pass the component set's name: a variant like "Tipo=Logo" of an alert is not a logo.
  */
 export function isBrandName(name: string, patterns: readonly string[] = DEFAULT_BRAND_PATTERNS): boolean {
@@ -52,7 +52,7 @@ export function pathFingerprint(data: string): string | null {
 
 export interface BrandCandidate {
   key: string;
-  /** Display name, e.g. "Logo Seguros Bolívar · Tipo=Color en positivo, Estilo=Horizontal". */
+  /** Display name, e.g. "Logo Acme Energía · Tipo=Color en positivo, Estilo=Horizontal". */
   name: string;
   /** width / height, when known. */
   aspect?: number;

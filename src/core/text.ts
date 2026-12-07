@@ -6,7 +6,7 @@ export function chunkString(value: string, size: number): string[] {
   return chunks.length > 0 ? chunks : [''];
 }
 
-/** Lowercase, accent-free words of a name ("Logo Seguros Bolívar" → ["logo", "seguros", "bolivar"]). */
+/** Lowercase, accent-free words of a name ("Logo Acme Energía" → ["logo", "acme", "energia"]). */
 export function nameTokens(name: string): string[] {
   return name
     .replace(/([a-z])([A-Z])/g, '$1 $2')

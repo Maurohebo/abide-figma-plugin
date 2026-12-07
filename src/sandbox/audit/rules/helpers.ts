@@ -112,7 +112,7 @@ export function isSystemComponent(ctx: RuleContext, main: ComponentNode): boolea
   return parent?.type === 'COMPONENT_SET' && index.componentsByKey.has(parent.key);
 }
 
-/** Component named as a brand asset (variants: by their set's name), e.g. "Logo Seguros Bolívar". */
+/** Component named as a brand asset (variants: by their set's name), e.g. "Logo Acme Energía". */
 export function isLogoComponent(main: ComponentNode): boolean {
   const parent = main.parent;
   return isBrandName(parent?.type === 'COMPONENT_SET' ? parent.name : main.name);

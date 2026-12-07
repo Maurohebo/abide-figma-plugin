@@ -61,7 +61,7 @@ describe('pdf', () => {
     const bytes = reportPdf(
       {
         generatedAt: new Date(2026, 9, 5, 22, 7),
-        fileName: 'Checkout – Seguros Bolívar',
+        fileName: 'Checkout – Acme Energía',
         scope: 'page',
         pageName: 'Checkout',
         system: { name: 'DS - Campo', revision: 2 },

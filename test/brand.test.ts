@@ -10,17 +10,17 @@ const shape = (scale: number, dx: number, dy: number) => {
 
 describe('brand names', () => {
   it('detects brand words regardless of case, accents and separators', () => {
-    expect(isBrandName('Logo Seguros Bolívar')).toBe(true);
+    expect(isBrandName('Logo Acme Energía')).toBe(true);
     expect(isBrandName('logo-sb.png')).toBe(true);
     expect(isBrandName('Isotipo')).toBe(true);
     expect(isBrandName('Tipo=Marca, Tamaño=xs')).toBe(false);
     expect(isBrandName('Catalog')).toBe(false);
     expect(isBrandName('Icon/logout')).toBe(false);
-    expect(isBrandName('logoBolivar')).toBe(true);
+    expect(isBrandName('logoAcme')).toBe(true);
   });
 
   it('tokenizes without accents', () => {
-    expect(nameTokens('Logo Seguros Bolívar')).toEqual(['logo', 'seguros', 'bolivar']);
+    expect(nameTokens('Logo Acme Energía')).toEqual(['logo', 'acme', 'energia']);
   });
 });
 
@@ -41,8 +41,8 @@ describe('pathFingerprint', () => {
 describe('rankBrandCandidates', () => {
   const logos = [
     { key: 'a', name: 'Logo Jelpit · Estilo=Horizontal', aspect: 4 },
-    { key: 'b', name: 'Logo Seguros Bolívar · Estilo=Horizontal', aspect: 3.5 },
-    { key: 'c', name: 'Logo Seguros Bolívar · Estilo=Isotipo', aspect: 1 },
+    { key: 'b', name: 'Logo Acme Energía · Estilo=Horizontal', aspect: 3.5 },
+    { key: 'c', name: 'Logo Acme Energía · Estilo=Isotipo', aspect: 1 },
   ];
 
   it('prefers the identified logo', () => {
@@ -50,8 +50,8 @@ describe('rankBrandCandidates', () => {
   });
 
   it('uses brand words, then proportions', () => {
-    expect(rankBrandCandidates('logo-seguros-bolivar.png', 1.1, logos).map((l) => l.key)).toEqual(['c', 'b', 'a']);
-    expect(rankBrandCandidates('logo bolivar', 3.4, logos).map((l) => l.key)).toEqual(['b', 'c', 'a']);
+    expect(rankBrandCandidates('logo-acme-energia.png', 1.1, logos).map((l) => l.key)).toEqual(['c', 'b', 'a']);
+    expect(rankBrandCandidates('logo acme', 3.4, logos).map((l) => l.key)).toEqual(['b', 'c', 'a']);
   });
 });
 
